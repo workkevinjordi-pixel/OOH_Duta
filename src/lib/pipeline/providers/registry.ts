@@ -1,0 +1,17 @@
+import type { HeadSwapProvider } from "../types";
+import { createMockProvider } from "./mock";
+import { createSegmentPasteProvider } from "./segment-paste";
+
+const factories: Record<string, () => HeadSwapProvider> = {
+  mock: () => createMockProvider(),
+  "segment-paste": () => createSegmentPasteProvider(),
+};
+
+export const PROVIDER_NAMES = Object.keys(factories);
+
+export function getProvider(name: string): HeadSwapProvider {
+  const make = factories[name];
+  if (!make)
+    throw new Error(`provider tidak dikenal: ${name} (tersedia: ${PROVIDER_NAMES.join(", ")})`);
+  return make();
+}

@@ -20,6 +20,8 @@ export interface HeadSwapResult {
 
 export interface HeadSwapProvider {
   name: string;
+  /** Estimasi biaya per generate (USD), dipakai harness evaluasi. Boleh kosong. */
+  estimatedCostUsd?: number;
   generate(input: HeadSwapInput): Promise<HeadSwapResult>;
 }
 

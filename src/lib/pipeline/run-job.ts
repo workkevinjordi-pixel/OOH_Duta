@@ -1,12 +1,5 @@
-import sharp from "sharp";
-import {
-  compositeMaster,
-  exportOutputs,
-  type ExportedImage,
-  type LoadedTemplate,
-  type OutputKind,
-} from "@/lib/template";
-import { normalizePhoto } from "./normalize";
+import type { ExportedImage, LoadedTemplate, OutputKind } from "@/lib/template";
+import { generateFromPhoto } from "./generate";
 import { assertTransition, type SubmissionStatus } from "./status";
 import type { FaceDetector, HeadSwapProvider } from "./types";
 
@@ -44,9 +37,6 @@ export interface JobResult {
   error?: string;
 }
 
-/** Satu kali retry saat provider error (plan M2). */
-const MAX_ATTEMPTS = 2;
-
 export async function runSubmissionJob(job: JobInput, deps: JobDeps): Promise<JobResult> {
   const now = deps.now ?? Date.now;
   const started = now();
@@ -70,55 +60,18 @@ export async function runSubmissionJob(job: JobInput, deps: JobDeps): Promise<Jo
 
   try {
     const raw = await deps.getPhoto(job.photo_path);
-    const photo = await normalizePhoto(raw);
-
-    const faces = await deps.detector.detect(photo.buffer);
-    if (faces.length !== 1) {
-      return await fail(faces.length === 0 ? "no_face" : "multiple_faces");
-    }
-
     const template = await deps.loadTemplate(job.template_id);
-    const [w, h] = template.config.master_size;
-    const baseEncoded = await sharp(template.base, { raw: { width: w, height: h, channels: 4 } })
-      .png()
-      .toBuffer();
-    const maskEncoded = await sharp(template.mask, { raw: { width: w, height: h, channels: 1 } })
-      .png()
-      .toBuffer();
-
-    let generated: Awaited<ReturnType<HeadSwapProvider["generate"]>> | null = null;
-    let lastError: unknown;
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS && !generated; attempt++) {
-      try {
-        generated = await deps.provider.generate({
-          userPhoto: photo.buffer,
-          template: template.config,
-          templateBase: baseEncoded,
-          headMask: maskEncoded,
-          face: faces[0],
-        });
-      } catch (err) {
-        lastError = err;
-      }
-    }
-    if (!generated) {
-      return await fail(
-        `provider_error: ${lastError instanceof Error ? lastError.message : "unknown"}`,
-      );
-    }
-
-    const layer = await sharp(generated.image)
-      .resize(w, h, { fit: "fill" })
-      .ensureAlpha()
-      .raw()
-      .toBuffer();
-    const master = await compositeMaster(template, layer);
-    const outputs = await exportOutputs(template, master);
+    const result = await generateFromPhoto(raw, template, {
+      provider: deps.provider,
+      detector: deps.detector,
+      now,
+    });
+    if (!result.ok) return await fail(result.reason);
 
     const paths: SubmissionPatch = {};
-    paths.output_dooh_path = await deps.saveOutput(job.id, "dooh", outputs.dooh);
-    paths.output_story_path = await deps.saveOutput(job.id, "story", outputs.story);
-    paths.output_wa_path = await deps.saveOutput(job.id, "wa", outputs.wa);
+    paths.output_dooh_path = await deps.saveOutput(job.id, "dooh", result.outputs.dooh);
+    paths.output_story_path = await deps.saveOutput(job.id, "story", result.outputs.story);
+    paths.output_wa_path = await deps.saveOutput(job.id, "wa", result.outputs.wa);
 
     const durationMs = now() - started;
     await move("processing", "generated", paths);
@@ -127,7 +80,7 @@ export async function runSubmissionJob(job: JobInput, deps: JobDeps): Promise<Jo
       submission_id: job.id,
       provider,
       durationMs,
-      meta: generated.meta,
+      meta: result.meta,
     });
     return { ok: true, durationMs, provider };
   } catch (err) {

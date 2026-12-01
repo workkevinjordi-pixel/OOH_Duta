@@ -11,7 +11,8 @@
     "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "template:dummy": "tsx scripts/make-dummy-template.ts"
+    "template:dummy": "tsx scripts/make-dummy-template.ts",
+    "eval": "tsx scripts/eval.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
