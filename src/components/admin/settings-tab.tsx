@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "./api";
+import { parseQrSlot } from "@/lib/player/qr-slot";
 
 interface S {
   submissionsOpen: boolean;
@@ -11,7 +12,11 @@ interface S {
   loopSec: number | null;
   ratePhonePerDay: number | null;
   rateIpPerHour: number | null;
-  adPlaylist: { url: string; seconds: number }[];
+  adPlaylist: {
+    url: string;
+    seconds: number;
+    qr?: { x: number; y: number; size: number; w: number; h: number };
+  }[];
 }
 
 const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
@@ -24,7 +29,14 @@ export function SettingsTab() {
   useEffect(() => {
     api<S>("/api/admin/settings").then((r) => {
       setS(r);
-      setAds(r.adPlaylist.map((a) => `${a.url} | ${a.seconds}`).join("\n"));
+      setAds(
+        r.adPlaylist
+          .map(
+            (a) =>
+              `${a.url} | ${a.seconds}${a.qr ? ` | ${a.qr.x},${a.qr.y},${a.qr.size},${a.qr.w},${a.qr.h}` : ""}`,
+          )
+          .join("\n"),
+      );
     });
   }, []);
   if (!s) return <p>Memuat...</p>;
@@ -36,8 +48,12 @@ export function SettingsTab() {
       .map((l) => l.trim())
       .filter(Boolean)
       .map((l) => {
-        const [url, sec] = l.split("|").map((x) => x.trim());
-        return { url, seconds: Number(sec) || 10 };
+        const [url, sec, qrText] = l.split("|").map((x) => x.trim());
+        return {
+          url,
+          seconds: Number(sec) || 10,
+          ...(parseQrSlot(qrText) ? { qr: parseQrSlot(qrText) } : {}),
+        };
       });
     try {
       await api("/api/admin/settings", {
@@ -116,10 +132,11 @@ export function SettingsTab() {
           className={`${input} h-28 font-mono text-xs`}
           value={ads}
           onChange={(e) => setAds(e.target.value)}
-          placeholder="https://.../iklan1.jpg | 10"
+          placeholder="/demo/ad-qr-slot.jpg | 15 | 1130,405,444,2000,1125"
         />
         <span className="text-xs text-black/60">
-          Satu per baris: URL gambar | detik. Kosong = hanya UGC dan layar cadangan.
+          Satu per baris: URL gambar | detik | slot QR opsional (x,y,ukuran,lebar,tinggi gambar).
+          Kosong = hanya UGC dan layar cadangan.
         </span>
       </label>
       <div className="flex items-center gap-3">

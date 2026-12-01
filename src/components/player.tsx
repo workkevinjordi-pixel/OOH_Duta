@@ -124,16 +124,49 @@ export function Player() {
   return (
     <div className="fixed inset-0 cursor-none overflow-hidden bg-black">
       <Fallback />
-      {current && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+      {current && current.kind === "ad" && current.qr ? (
+        // Iklan dengan slot QR: gambar dan QR berbagi kotak berukuran rasio gambar, jadi QR selalu pas di slotnya
+        <div
           key={current.key}
-          src={current.url}
-          alt=""
-          className="player-fade absolute inset-0 size-full object-contain"
-        />
+          className="player-fade absolute inset-0 flex items-center justify-center"
+        >
+          <div
+            className="relative"
+            style={{
+              aspectRatio: `${current.qr.w} / ${current.qr.h}`,
+              width: `min(100vw, calc(100vh * ${current.qr.w / current.qr.h}))`,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={current.url} alt="" className="absolute inset-0 size-full" />
+            {qr && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={qr}
+                alt="QR untuk ikut"
+                className="absolute bg-white"
+                style={{
+                  left: `${(current.qr.x / current.qr.w) * 100}%`,
+                  top: `${(current.qr.y / current.qr.h) * 100}%`,
+                  width: `${(current.qr.size / current.qr.w) * 100}%`,
+                  height: `${(current.qr.size / current.qr.h) * 100}%`,
+                }}
+              />
+            )}
+          </div>
+        </div>
+      ) : (
+        current && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={current.key}
+            src={current.url}
+            alt=""
+            className="player-fade absolute inset-0 size-full object-contain"
+          />
+        )
       )}
-      {qr && current?.kind !== "ad" && (
+      {qr && !(current?.kind === "ad") && (
         <div className="absolute bottom-[3vh] left-[2vw] w-[13vw] rounded-[1vw] bg-white p-[0.8vw] text-center shadow-2xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qr} alt="QR untuk ikut" className="w-full" />

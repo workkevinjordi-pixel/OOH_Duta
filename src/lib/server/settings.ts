@@ -1,4 +1,5 @@
 import "server-only";
+import type { AdItem } from "@/lib/player/sequence";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export interface AppSettings {
@@ -11,7 +12,7 @@ export interface AppSettings {
   ratePhonePerDay: number | null;
   rateIpPerHour: number | null;
   /** Iklan reguler yang diputar player di antara UGC, diisi lewat settings key `ad_playlist` */
-  adPlaylist: { url: string; seconds: number }[];
+  adPlaylist: AdItem[];
 }
 
 export async function getSettings(): Promise<AppSettings> {
@@ -30,11 +31,16 @@ export async function getSettings(): Promise<AppSettings> {
   };
 }
 
-function parseAds(v: unknown): { url: string; seconds: number }[] {
+function parseAds(v: unknown): AdItem[] {
   if (!Array.isArray(v)) return [];
-  return v.flatMap((x) =>
-    x && typeof x.url === "string" && typeof x.seconds === "number" && x.seconds > 0
-      ? [{ url: x.url, seconds: x.seconds }]
-      : [],
-  );
+  return v.flatMap((x) => {
+    if (!x || typeof x.url !== "string" || typeof x.seconds !== "number" || x.seconds <= 0)
+      return [];
+    const q = x.qr;
+    const qr =
+      q && [q.x, q.y, q.size, q.w, q.h].every((n: unknown) => typeof n === "number" && n > 0)
+        ? { x: q.x, y: q.y, size: q.size, w: q.w, h: q.h }
+        : undefined;
+    return [{ url: x.url, seconds: x.seconds, ...(qr ? { qr } : {}) }];
+  });
 }

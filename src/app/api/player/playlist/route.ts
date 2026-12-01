@@ -1,4 +1,4 @@
-import { PLAYER_DEFAULTS, tokenMatches } from "@/lib/player/sequence";
+import { PLAYER_DEFAULTS, parseQrSlot, tokenMatches } from "@/lib/player/sequence";
 import { getSettings } from "@/lib/server/settings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -63,7 +63,9 @@ export async function GET(req: Request) {
  * Iklan default kalau `ad_playlist` di admin masih kosong, diisi lewat env DEFAULT_AD_URL
  * (mis. /demo/attract.png untuk uji coba). Kosong = hanya UGC dan layar cadangan.
  */
-function defaultAds(): { url: string; seconds: number }[] {
+function defaultAds(): { url: string; seconds: number; qr?: ReturnType<typeof parseQrSlot> }[] {
   const url = process.env.DEFAULT_AD_URL;
-  return url ? [{ url, seconds: 15 }] : [];
+  if (!url) return [];
+  const qr = parseQrSlot(process.env.DEFAULT_AD_QR);
+  return [{ url, seconds: 15, ...(qr ? { qr } : {}) }];
 }

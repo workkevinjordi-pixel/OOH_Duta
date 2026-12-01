@@ -1,8 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
+import type { QrSlot } from "./qr-slot";
+
+export { parseQrSlot, type QrSlot } from "./qr-slot";
 
 export interface AdItem {
   url: string;
   seconds: number;
+  qr?: QrSlot;
 }
 
 export interface UgcItem {
@@ -11,7 +15,7 @@ export interface UgcItem {
 }
 
 export type PlayItem =
-  | { kind: "ad"; key: string; url: string; seconds: number }
+  | { kind: "ad"; key: string; url: string; seconds: number; qr?: QrSlot }
   | { kind: "ugc"; key: string; id: string; url: string; seconds: number };
 
 /** Default dipakai hanya kalau setting belum diisi (D12: jam tayang, loop, slot belum final). */
@@ -36,6 +40,7 @@ export function buildSequence(ads: AdItem[], ugc: UgcItem[], cfg: PlayerConfig):
     key: `ad-${i}-${a.url}`,
     url: a.url,
     seconds: a.seconds,
+    qr: a.qr,
   }));
   for (const u of ugc.slice(0, cfg.ugcSlotsPerLoop)) {
     out.push({

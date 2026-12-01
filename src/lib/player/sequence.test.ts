@@ -39,3 +39,31 @@ describe("tokenMatches", () => {
     expect(tokenMatches("", "")).toBe(false);
   });
 });
+
+import { parseQrSlot } from "./qr-slot";
+
+describe("parseQrSlot", () => {
+  it("membaca format x,y,ukuran,lebar,tinggi", () => {
+    expect(parseQrSlot("1130,405,444,2000,1125")).toEqual({
+      x: 1130,
+      y: 405,
+      size: 444,
+      w: 2000,
+      h: 1125,
+    });
+  });
+  it("undefined untuk format salah atau nilai tidak valid", () => {
+    expect(parseQrSlot("1,2,3")).toBeUndefined();
+    expect(parseQrSlot("a,b,c,d,e")).toBeUndefined();
+    expect(parseQrSlot("0,1,1,1,1")).toBeUndefined();
+    expect(parseQrSlot(undefined)).toBeUndefined();
+  });
+  it("slot ikut terbawa ke urutan putar", () => {
+    const qr = parseQrSlot("1,1,1,10,10")!;
+    const seq = buildSequence([{ url: "a.jpg", seconds: 5, qr }], [], {
+      ugcSlotsPerLoop: 1,
+      ugcSlotSeconds: 5,
+    });
+    expect(seq[0]).toMatchObject({ kind: "ad", qr });
+  });
+});

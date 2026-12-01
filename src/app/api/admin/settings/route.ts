@@ -19,7 +19,19 @@ const schema = z.object({
   rateIpPerHour: z.number().int().min(1).max(10000).nullable(),
   adPlaylist: z
     .array(
-      z.object({ url: z.string().min(1).max(1000), seconds: z.number().int().min(1).max(600) }),
+      z.object({
+        url: z.string().min(1).max(1000),
+        seconds: z.number().int().min(1).max(600),
+        qr: z
+          .object({
+            x: z.number().positive(),
+            y: z.number().positive(),
+            size: z.number().positive(),
+            w: z.number().positive(),
+            h: z.number().positive(),
+          })
+          .optional(),
+      }),
     )
     .max(50),
 });
