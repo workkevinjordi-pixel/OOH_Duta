@@ -1,0 +1,66 @@
+# Setup environment lokal
+
+Project Supabase: https://supabase.com/dashboard/project/ynovwctdjgdidotzobiv
+Repo: https://github.com/workkevinjordi-pixel/OOH_Duta
+
+## 1. Buat `.env.local`
+
+```bash
+cp .env.example .env.local
+```
+
+`.env.local` sudah di-ignore git. `.env.example` yang boleh di-commit, tanpa secret.
+
+## 2. Ambil key Supabase
+
+Buka Dashboard > Project Settings > API Keys:
+
+1. `NEXT_PUBLIC_SUPABASE_URL` sudah terisi dari `.env.example`.
+2. `NEXT_PUBLIC_SUPABASE_ANON_KEY`: salin key **anon / publishable**.
+3. `SUPABASE_SERVICE_ROLE_KEY`: salin key **service_role / secret**. Ini melewati RLS, jangan dibagikan atau ditaruh di chat dan commit.
+
+## 3. Generate token player
+
+```bash
+openssl rand -hex 32
+```
+
+Tempel hasilnya ke `PLAYER_TOKEN`.
+
+## 4. Isi sisanya
+
+- `ADMIN_EMAIL_ALLOWLIST`: email moderator, pisah koma (daftar final menunggu Q5).
+- `RETENTION_DAYS=7` dan `PUBLIC_BASE_URL=http://localhost:3000` biarkan default.
+- `HEADSWAP_PROVIDER` dan `HEADSWAP_API_KEY` kosongkan sampai M3.
+
+## 5. Apply migration ke Supabase
+
+Cara A, CLI:
+
+```bash
+supabase login
+supabase link --project-ref ynovwctdjgdidotzobiv
+supabase db push
+```
+
+Cara B, tanpa CLI: buka Dashboard > SQL Editor, tempel isi
+`supabase/migrations/20261201000000_init.sql`, lalu Run.
+
+Cek di Dashboard > Table Editor ada 4 tabel (`submissions`, `events`, `moderation_log`, `settings`), dan di Storage ada bucket `uploads`, `outputs`, `templates` (semua private).
+
+## 6. Jalankan
+
+```bash
+npm install
+npm run dev
+```
+
+Buka http://localhost:3000.
+
+## 7. Env di Vercel (nanti)
+
+Project Settings > Environment Variables, isi semua variabel yang sama. Beda di:
+
+- `PUBLIC_BASE_URL` = domain Vercel / domain final.
+- Tandai `SUPABASE_SERVICE_ROLE_KEY`, `HEADSWAP_API_KEY`, `PLAYER_TOKEN` sebagai Sensitive.
+- Pisahkan nilai Preview dan Production kalau pakai project Supabase berbeda.
