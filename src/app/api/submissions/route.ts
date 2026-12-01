@@ -9,7 +9,8 @@ import { processSubmission, templateIdFor } from "@/lib/server/process";
 import { getSettings } from "@/lib/server/settings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
-export const maxDuration = 60;
+// Generate gambar utuh bisa 30 detik lebih, dan ada satu kali retry
+export const maxDuration = 120;
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED = ["image/jpeg", "image/png"];

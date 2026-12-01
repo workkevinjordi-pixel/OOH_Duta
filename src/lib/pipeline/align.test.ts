@@ -37,7 +37,9 @@ describe("alignToTarget", () => {
   });
 
   it("area yang tidak tertutup gambar tetap transparan", async () => {
-    const img = await sharp({ create: { width: 200, height: 200, channels: 3, background: "#0f0" } })
+    const img = await sharp({
+      create: { width: 200, height: 200, channels: 3, background: "#0f0" },
+    })
       .png()
       .toBuffer();
     const raw = await alignToTarget(

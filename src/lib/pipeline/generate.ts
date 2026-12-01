@@ -6,7 +6,7 @@ import {
   type LoadedTemplate,
   type OutputKind,
 } from "@/lib/template";
-import { alignToTarget, largestFace } from "./align";
+import { DEFAULT_MAX_DRIFT, sceneDrift } from "./drift";
 import { normalizePhoto } from "./normalize";
 import type { FaceBox, FaceDetector, HeadSwapProvider } from "./types";
 
@@ -72,30 +72,28 @@ export async function generateFromPhoto(
     return fail(`provider_error: ${lastError instanceof Error ? lastError.message : "unknown"}`);
   }
 
-  let layer: Buffer;
-  let compositeTemplate = template;
-  const { face_target: target } = template.config;
-  if (generated.meta.fullScene === true && target && template.sceneMask) {
-    // Mode gambar utuh: selaraskan wajah hasil ke posisi wajah model, lalu ambil hanya area scene mask
-    const resultFaces = await deps.detector.detect(
-      await sharp(generated.image).jpeg({ quality: 90 }).toBuffer(),
-    );
-    const found = largestFace(resultFaces);
-    if (!found) return fail("no_face_in_result");
-    layer = await alignToTarget(generated.image, [w, h], found, target);
-    compositeTemplate = {
-      ...template,
-      mask: template.sceneMask,
-      config: { ...template.config, mask_feather_px: template.config.scene_feather_px },
-    };
-  } else {
-    layer = await sharp(generated.image)
+  let master: Buffer;
+  let meta = generated.meta;
+  if (generated.meta.fullScene === true) {
+    // Gambar utuh dari AI dipakai langsung sebagai hasil akhir (D4 dilonggarkan, keputusan pilihan 1).
+    // Pengaman: tolak kalau bagian di luar kepala berubah terlalu banyak dari desain asli.
+    const drift = await sceneDrift(generated.image, template);
+    const maxDrift = Number(process.env.HEADSWAP_MAX_DRIFT) || DEFAULT_MAX_DRIFT;
+    meta = { ...meta, drift: Math.round(drift * 10) / 10 };
+    if (drift > maxDrift) return fail(`scene_drift_${drift.toFixed(1)}`);
+    master = await sharp(generated.image)
       .resize(w, h, { fit: "fill" })
       .ensureAlpha()
       .raw()
       .toBuffer();
+  } else {
+    const layer = await sharp(generated.image)
+      .resize(w, h, { fit: "fill" })
+      .ensureAlpha()
+      .raw()
+      .toBuffer();
+    master = await compositeMaster(template, layer);
   }
-  const master = await compositeMaster(compositeTemplate, layer);
   const outputs = await exportOutputs(template, master);
-  return { ok: true, outputs, meta: generated.meta, face: faces[0], durationMs: now() - started };
+  return { ok: true, outputs, meta, face: faces[0], durationMs: now() - started };
 }

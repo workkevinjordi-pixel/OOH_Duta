@@ -99,3 +99,24 @@ Project Settings > Environment Variables, isi semua variabel yang sama. Beda di:
 - `PUBLIC_BASE_URL` = domain Vercel / domain final.
 - Tandai `SUPABASE_SERVICE_ROLE_KEY`, `HEADSWAP_API_KEY`, `PLAYER_TOKEN` sebagai Sensitive.
 - Pisahkan nilai Preview dan Production kalau pakai project Supabase berbeda.
+
+## Provider head swap (keputusan pilihan 1)
+
+Aturan D4 ("semua piksel di luar kepala identik 100% dengan template") dilonggarkan untuk provider `openai-scene`: AI menggambar ulang seluruh gambar dan hasilnya dipakai langsung. Hasilnya jauh lebih menyatu, tapi rumah dan teks bisa sedikit berbeda dari desain asli.
+
+Pengamannya:
+
+- Skor penyimpangan otomatis di luar area kepala. Hasil yang berubah terlalu banyak ditolak (batas sementara 25, atur lewat `HEADSWAP_MAX_DRIFT`).
+- Moderator memeriksa rumah, logo, dan teks promo di tab Review sebelum tayang.
+
+Env untuk mengaktifkan:
+
+```
+HEADSWAP_PROVIDER=openai-scene
+HEADSWAP_QUALITY=high
+HEADSWAP_API_KEY=<key OpenAI>
+```
+
+Jangan pakai `HEADSWAP_MODEL=chatgpt-image-latest`: modelnya hanya menerima ukuran tetap, sehingga bingkai tambahan ikut digambar dan wajah terlalu dihaluskan. Biarkan kosong (model default).
+
+`openai-edit` (mask ketat, D4 terjaga) dan `segment-paste` tetap tersedia sebagai cadangan.

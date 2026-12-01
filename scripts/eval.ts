@@ -93,7 +93,7 @@ async function main() {
       }
       rows.push(row);
       console.log(
-        `${file} | ${provider.name} | ${row.ok ? "ok" : "GAGAL " + row.reason} | ${row.duration_ms} ms`,
+        `${file} | ${provider.name} | ${row.ok ? "ok" + (r.ok && r.meta.drift !== undefined ? ` (drift ${r.meta.drift})` : "") : "GAGAL " + row.reason} | ${row.duration_ms} ms`,
       );
     }
   }

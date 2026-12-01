@@ -98,6 +98,10 @@ export function ReviewTab() {
         </p>
       ) : (
         <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <p className="mb-1 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
+            Periksa: rumah, logo, dan teks promo tidak berubah dari desain asli; wajah mirip foto;
+            tidak ada tangan atau gambar aneh.
+          </p>
           <p className="mb-3 text-sm">
             <b>{current.name}</b> · {current.templateId} ·{" "}
             {new Date(current.createdAt).toLocaleTimeString("id-ID")}
