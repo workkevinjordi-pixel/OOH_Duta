@@ -2,7 +2,7 @@
 
 create table public.submissions (
   id uuid primary key default gen_random_uuid(),
-  public_token text unique not null default encode(gen_random_bytes(16), 'hex'),
+  public_token text unique not null default replace(gen_random_uuid()::text, '-', ''),
   property text not null default 'grand-rivera',
   location text,
   template_id text not null,
