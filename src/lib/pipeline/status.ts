@@ -19,8 +19,9 @@ const TRANSITIONS: Record<SubmissionStatus, readonly SubmissionStatus[]> = {
   processing: ["generated", "failed"],
   generated: ["pending_review"],
   pending_review: ["approved", "rejected"],
-  approved: ["queued"],
-  queued: ["aired"],
+  // approved/queued boleh langsung rejected (skip darurat) atau aired (ditandai manual, opsi 2 tanpa player)
+  approved: ["queued", "aired", "rejected"],
+  queued: ["aired", "rejected"],
   aired: ["media_deleted"],
   rejected: ["media_deleted"],
   failed: ["processing", "media_deleted"],

@@ -57,6 +57,18 @@ npm run dev
 
 Buka http://localhost:3000.
 
+## Akun moderator (admin)
+
+Login admin memakai email dan password Supabase Auth.
+
+1. Dashboard Supabase > Authentication > Users > Add user > Create new user. Isi email dan password, centang Auto Confirm User.
+2. Tambahkan email yang sama ke `ADMIN_EMAIL_ALLOWLIST` di `.env.local` (dan di Vercel). Akun yang tidak ada di daftar ini ditolak walau login berhasil.
+3. Buka http://localhost:3000/admin.
+
+## Pengaturan awal lewat admin
+
+Tab Pengaturan: isi interval slot, slot UGC per loop, dan iklan reguler setelah bisnis memutuskan. Selama kosong, player memakai default sementara (3 slot, 10 detik).
+
 ## 7. Env di Vercel (nanti)
 
 Project Settings > Environment Variables, isi semua variabel yang sama. Beda di:
