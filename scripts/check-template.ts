@@ -37,9 +37,8 @@ async function main() {
   const { width, height, config, mask, base, overlay } = t;
   check(true, `Skema dan ukuran file valid (${width}x${height})`);
   check(
-    overlay !== null,
-    "overlay.png ada",
-    overlay ? undefined : "Tidak wajib, tapi kerah, logo, dan CTA biasanya ada di sini",
+    true,
+    overlay ? "overlay.png ada" : "overlay.png tidak ada (opsional, untuk kerah, logo, CTA)",
   );
 
   let maskPx = 0;

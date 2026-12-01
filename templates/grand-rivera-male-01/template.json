@@ -1,0 +1,44 @@
+{
+  "id": "grand-rivera-male-01",
+  "property": "grand-rivera",
+  "gender": "male",
+  "master_size": [
+    1600,
+    900
+  ],
+  "head_anchor": {
+    "cx": 1222,
+    "cy": 307,
+    "width": 270,
+    "rotation_deg": 0
+  },
+  "mask_feather_px": 8,
+  "outputs": {
+    "dooh": [
+      1920,
+      1080
+    ],
+    "story": [
+      1080,
+      1920
+    ],
+    "wa": [
+      1080,
+      1350
+    ]
+  },
+  "crops": {
+    "story": {
+      "x": 969,
+      "y": 0,
+      "w": 506,
+      "h": 900
+    },
+    "wa": {
+      "x": 862,
+      "y": 0,
+      "w": 720,
+      "h": 900
+    }
+  }
+}

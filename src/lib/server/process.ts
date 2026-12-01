@@ -6,8 +6,10 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const detector = createHumanDetector();
 
+/** TEMPLATE_MALE / TEMPLATE_FEMALE menimpa id per jenis kelamin, jadi template bisa dipasang satu per satu. */
 export function templateIdFor(gender: "male" | "female"): string {
-  return `${process.env.TEMPLATE_PREFIX ?? "dummy"}-${gender}-01`;
+  const override = gender === "male" ? process.env.TEMPLATE_MALE : process.env.TEMPLATE_FEMALE;
+  return override || `${process.env.TEMPLATE_PREFIX ?? "dummy"}-${gender}-01`;
 }
 
 function buildDeps(submissionId: string): JobDeps {

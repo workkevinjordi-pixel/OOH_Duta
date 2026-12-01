@@ -49,3 +49,4 @@ public/models
 qr/
 templates/*/_check/
 public/dev/
+templates-src/

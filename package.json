@@ -19,7 +19,8 @@
     "loadtest": "tsx scripts/load-test.ts",
     "qr": "tsx scripts/make-qr.ts",
     "template:check": "tsx scripts/check-template.ts",
-    "media:dev": "tsx scripts/make-attract-media.ts"
+    "media:dev": "tsx scripts/make-attract-media.ts",
+    "template:from-image": "tsx scripts/build-template-from-image.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
