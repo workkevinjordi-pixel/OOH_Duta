@@ -42,20 +42,35 @@ export function createOpenAiEditProvider(opts: OpenAiEditOptions = {}): HeadSwap
       const doFetch = opts.fetchImpl ?? fetch;
 
       const [W, H] = template.master_size;
-      const scale = LONG_SIDE / Math.max(W, H);
-      const w = round16(W * scale);
-      const h = round16(H * scale);
+      // Model baru menerima ukuran bebas (kelipatan 16). chatgpt-image-latest dan gpt-image-1.x hanya
+      // 1536x1024, 1024x1536, 1024x1024: gambar diberi bingkai lalu dipotong lagi setelah hasil kembali.
+      const fixedSizes = /^(chatgpt-image|gpt-image-1)/.test(model);
+      let w: number, h: number, iw: number, ih: number;
+      if (fixedSizes) {
+        const landscape = W >= H;
+        [w, h] = landscape ? [1536, 1024] : [1024, 1536];
+        iw = landscape ? w : Math.round((W * h) / H);
+        ih = landscape ? Math.round((H * w) / W) : h;
+      } else {
+        const scale = LONG_SIDE / Math.max(W, H);
+        w = iw = round16(W * scale);
+        h = ih = round16(H * scale);
+      }
+      const offX = Math.floor((w - iw) / 2);
+      const offY = Math.floor((h - ih) / 2);
+      const pad = { top: offY, bottom: h - ih - offY, left: offX, right: w - iw - offX };
 
       const base = await sharp(templateBase)
-        .resize(w, h, { fit: "fill" })
+        .resize(iw, ih, { fit: "fill" })
+        .extend({ ...pad, extendWith: "copy" })
         .jpeg({ quality: 92 })
         .toBuffer();
 
       // Mask: alpha 0 (transparan) = area yang boleh diedit. Sedikit diperlebar supaya rambut muat,
-      // karena hasil akhir tetap dipotong oleh mask template.
-      const grow = Math.max(4, Math.round(14 * scale));
-      const alpha = await sharp(headMask)
-        .resize(w, h, { fit: "fill" })
+      // karena hasil akhir tetap dipotong oleh mask template. Bingkai selalu dijaga (alpha 255).
+      const grow = Math.max(4, Math.round(14 * (iw / W)));
+      const inner = await sharp(headMask)
+        .resize(iw, ih, { fit: "fill" })
         .greyscale()
         .threshold(128)
         .dilate(grow)
@@ -63,9 +78,12 @@ export function createOpenAiEditProvider(opts: OpenAiEditOptions = {}): HeadSwap
         .toColourspace("b-w")
         .raw()
         .toBuffer();
-      if (alpha.length !== w * h) throw new Error("mask bukan 1 channel");
+      if (inner.length !== iw * ih) throw new Error("mask bukan 1 channel");
       const rgba = Buffer.alloc(w * h * 4);
-      for (let i = 0; i < w * h; i++) rgba[i * 4 + 3] = alpha[i];
+      for (let i = 3; i < rgba.length; i += 4) rgba[i] = 255;
+      for (let y = 0; y < ih; y++) {
+        for (let x = 0; x < iw; x++) rgba[((y + offY) * w + x + offX) * 4 + 3] = inner[y * iw + x];
+      }
       const mask = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
         .png()
         .toBuffer();
@@ -82,7 +100,7 @@ export function createOpenAiEditProvider(opts: OpenAiEditOptions = {}): HeadSwap
           ],
           mask: { image_url: dataUrl(mask, "image/png") },
           size: `${w}x${h}`,
-          quality: "medium",
+          quality: process.env.HEADSWAP_QUALITY || "medium",
           output_format: "png",
           n: 1,
         }),
@@ -106,7 +124,16 @@ export function createOpenAiEditProvider(opts: OpenAiEditOptions = {}): HeadSwap
         .resize(W, H, { fit: "fill" })
         .png()
         .toBuffer();
-      return { image, meta: { approach: "A", model, size: `${w}x${h}`, usage: json.usage } };
+      return {
+        image,
+        meta: {
+          approach: "A",
+          model,
+          size: `${w}x${h}`,
+          quality: process.env.HEADSWAP_QUALITY || "medium",
+          usage: json.usage,
+        },
+      };
     },
   };
 }
