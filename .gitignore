@@ -46,3 +46,5 @@ eval/photos/*
 !eval/photos/.gitkeep
 public/models
 .claude/
+qr/
+templates/*/_check/
