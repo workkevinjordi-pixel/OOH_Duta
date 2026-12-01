@@ -1,0 +1,44 @@
+{
+  "id": "dummy-male-01",
+  "property": "grand-rivera",
+  "gender": "male",
+  "master_size": [
+    1920,
+    1080
+  ],
+  "head_anchor": {
+    "cx": 1340,
+    "cy": 380,
+    "width": 300,
+    "rotation_deg": 0
+  },
+  "mask_feather_px": 6,
+  "outputs": {
+    "dooh": [
+      1920,
+      1080
+    ],
+    "story": [
+      1080,
+      1920
+    ],
+    "wa": [
+      1080,
+      1350
+    ]
+  },
+  "crops": {
+    "story": {
+      "x": 1036,
+      "y": 0,
+      "w": 607,
+      "h": 1080
+    },
+    "wa": {
+      "x": 908,
+      "y": 0,
+      "w": 864,
+      "h": 1080
+    }
+  }
+}
