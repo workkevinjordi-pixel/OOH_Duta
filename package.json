@@ -18,7 +18,8 @@
     "prebuild": "npm run copy:models",
     "loadtest": "tsx scripts/load-test.ts",
     "qr": "tsx scripts/make-qr.ts",
-    "template:check": "tsx scripts/check-template.ts"
+    "template:check": "tsx scripts/check-template.ts",
+    "media:dev": "tsx scripts/make-attract-media.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

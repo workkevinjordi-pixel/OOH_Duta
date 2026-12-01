@@ -48,3 +48,4 @@ public/models
 .claude/
 qr/
 templates/*/_check/
+public/dev/
