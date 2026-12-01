@@ -6,6 +6,10 @@ export interface AppSettings {
   retentionDays: number;
   /** Kosong sampai bisnis memutuskan (D12). Estimasi tayang disembunyikan kalau null. */
   slotIntervalSec: number | null;
+  ugcSlotsPerLoop: number | null;
+  loopSec: number | null;
+  /** Iklan reguler yang diputar player di antara UGC, diisi lewat settings key `ad_playlist` */
+  adPlaylist: { url: string; seconds: number }[];
 }
 
 export async function getSettings(): Promise<AppSettings> {
@@ -16,5 +20,17 @@ export async function getSettings(): Promise<AppSettings> {
     submissionsOpen: m.get("submissions_open") !== false,
     retentionDays: num("retention_days") ?? Number(process.env.RETENTION_DAYS ?? 7),
     slotIntervalSec: num("slot_interval_sec"),
+    ugcSlotsPerLoop: num("ugc_slots_per_loop"),
+    loopSec: num("loop_sec"),
+    adPlaylist: parseAds(m.get("ad_playlist")),
   };
+}
+
+function parseAds(v: unknown): { url: string; seconds: number }[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((x) =>
+    x && typeof x.url === "string" && typeof x.seconds === "number" && x.seconds > 0
+      ? [{ url: x.url, seconds: x.seconds }]
+      : [],
+  );
 }
