@@ -38,7 +38,7 @@ async function main() {
           (n) => n !== "mock" && (n !== "openai-edit" || process.env.HEADSWAP_API_KEY),
         )
       : providerArg.split(",");
-  const maleId = arg("male", "dummy-male-01")!;
+  const maleId = arg("male", "grand-rivera-male-01")!;
   const femaleId = arg("female", "dummy-female-01")!;
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const outDir = path.resolve(arg("out", `./eval/out/${stamp}`)!);

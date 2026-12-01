@@ -28,6 +28,9 @@ async function main() {
   const ry = Number(arg("ry"));
   const anchorWidth = Number(arg("anchor-width"));
   const growFill = Number(arg("grow", "10"));
+  // Opsional: persegi leher "x,y,lebar,tinggi" yang digabung ke mask supaya leher ikut digambar ulang
+  const neckArg = process.argv.includes("--neck") ? arg("neck") : undefined;
+  const neck = neckArg ? neckArg.split(",").map(Number) : null;
   // Baris di bawah ini (dagu ke bawah) dikembalikan ke piksel asli supaya leher model tetap ada
   const keepBelow = Number(arg("keep-below", String(Math.round(cy + ry))));
 
@@ -36,12 +39,24 @@ async function main() {
   const img = new Float32Array(data);
 
   // Area isi = elips diperluas (menghapus ujung rambut), area mask = elips asli
-  const inside = (x: number, y: number, ex: number, ey: number) =>
-    ((x - cx) / ex) ** 2 + ((y - cy) / ey) ** 2 <= 1;
+  const inside = (x: number, y: number, ex: number, ey: number) => {
+    if (((x - cx) / ex) ** 2 + ((y - cy) / ey) ** 2 <= 1) return true;
+    if (!neck) return false;
+    const e = ex - rx; // jarak perluasan area isi
+    return (
+      x >= neck[0] - e &&
+      x <= neck[0] + neck[2] + e &&
+      y >= neck[1] - e &&
+      y <= neck[1] + neck[3] + e
+    );
+  };
   const x0 = Math.max(1, Math.floor(cx - rx - growFill - 2));
   const x1 = Math.min(W - 2, Math.ceil(cx + rx + growFill + 2));
   const y0 = Math.max(1, Math.floor(cy - ry - growFill - 2));
-  const y1 = Math.min(H - 2, Math.ceil(cy + ry + growFill + 2));
+  const y1 = Math.min(
+    H - 2,
+    Math.ceil(Math.max(cy + ry, neck ? neck[1] + neck[3] : 0) + growFill + 2),
+  );
   const unknown: number[] = [];
   for (let y = y0; y <= y1; y++)
     for (let x = x0; x <= x1; x++)
@@ -95,7 +110,7 @@ async function main() {
     .toFile(path.join(dir, "base.png"));
 
   const mask = Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="black"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="white"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="black"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="white"/>${neck ? `<rect x="${neck[0]}" y="${neck[1]}" width="${neck[2]}" height="${neck[3]}" fill="white"/>` : ""}</svg>`,
   );
   await sharp(mask).png().toFile(path.join(dir, "head-mask.png"));
 
@@ -111,7 +126,7 @@ async function main() {
     gender,
     master_size: [W, H],
     head_anchor: { cx, cy, width: anchorWidth, rotation_deg: 0 },
-    mask_feather_px: 8,
+    mask_feather_px: Number(arg("feather", "8")),
     outputs: { dooh: [1920, 1080], story: [1080, 1920], wa: [1080, 1350] },
     crops: { story: crop(9, 16), wa: crop(4, 5) },
   };
