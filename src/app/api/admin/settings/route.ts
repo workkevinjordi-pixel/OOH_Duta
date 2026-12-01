@@ -15,6 +15,8 @@ const schema = z.object({
   slotIntervalSec: z.number().int().min(1).max(3600).nullable(),
   ugcSlotsPerLoop: z.number().int().min(1).max(100).nullable(),
   loopSec: z.number().int().min(1).max(86400).nullable(),
+  ratePhonePerDay: z.number().int().min(1).max(1000).nullable(),
+  rateIpPerHour: z.number().int().min(1).max(10000).nullable(),
   adPlaylist: z
     .array(
       z.object({ url: z.string().min(1).max(1000), seconds: z.number().int().min(1).max(600) }),
@@ -37,6 +39,8 @@ export async function PUT(req: Request) {
     ["slot_interval_sec", s.slotIntervalSec],
     ["ugc_slots_per_loop", s.ugcSlotsPerLoop],
     ["loop_sec", s.loopSec],
+    ["rate_phone_per_day", s.ratePhonePerDay],
+    ["rate_ip_per_hour", s.rateIpPerHour],
     ["ad_playlist", s.adPlaylist],
   ];
   for (const [key, value] of entries) {

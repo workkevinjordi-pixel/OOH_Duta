@@ -69,6 +69,28 @@ Login admin memakai email dan password Supabase Auth.
 
 Tab Pengaturan: isi interval slot, slot UGC per loop, dan iklan reguler setelah bisnis memutuskan. Selama kosong, player memakai default sementara (3 slot, 10 detik).
 
+## Cron retensi dan rate limit
+
+Generate dua rahasia, lalu isi `CRON_SECRET` dan `IP_HASH_SALT`:
+
+```bash
+openssl rand -hex 32
+openssl rand -hex 16
+```
+
+- Cron penghapusan media berjalan harian lewat `vercel.json` (`/api/cron/retention`). Di Vercel, tambahkan `CRON_SECRET` sebagai Environment Variable, Vercel mengirimnya otomatis sebagai Bearer token.
+- Tes manual: `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/retention`
+- Migration kedua (`20261201010000_rate_limit.sql`) menambah kolom `ip_hash`. Jalankan `supabase db push` lagi.
+- Batas kiriman per nomor WA dan per IP bisa diubah di admin, tab Pengaturan.
+
+## Load test (staging)
+
+Naikkan batas rate limit di admin dulu, lalu:
+
+```bash
+npm run loadtest -- --base https://<staging> --photo ./eval/photos/selfie.jpg --count 50 --minutes 10
+```
+
 ## 7. Env di Vercel (nanti)
 
 Project Settings > Environment Variables, isi semua variabel yang sama. Beda di:

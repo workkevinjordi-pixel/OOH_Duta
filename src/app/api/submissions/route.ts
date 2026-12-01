@@ -3,6 +3,8 @@ import { after } from "next/server";
 import { z } from "zod";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { normalizeWaNumber } from "@/lib/phone";
+import { checkRateLimit, clientIp, DEFAULT_LIMITS, hashIp } from "@/lib/rate-limit";
+import { sniffImage } from "@/lib/sniff";
 import { processSubmission, templateIdFor } from "@/lib/server/process";
 import { getSettings } from "@/lib/server/settings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -41,21 +43,49 @@ export async function POST(request: Request) {
   if (!ALLOWED.includes(photo.type)) return bad("Format foto harus JPEG atau PNG.");
   if (photo.size > MAX_BYTES) return bad("Ukuran foto maksimal 10 MB.");
 
+  const bytes = Buffer.from(await photo.arrayBuffer());
+  const kind = sniffImage(bytes);
+  if (kind === "heic") return bad("Foto HEIC belum bisa diproses. Pakai foto JPEG atau PNG ya.");
+  if (kind === "unknown") return bad("File itu bukan foto JPEG atau PNG yang valid.");
+
   const settings = await getSettings();
   if (!settings.submissionsOpen) return bad("Antrian lagi penuh, coba lagi minggu depan.", 409);
+
+  const db = supabaseAdmin();
+  const ipHash = hashIp(clientIp(request.headers), process.env.IP_HASH_SALT);
+  const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+  const [byPhone, byIp] = await Promise.all([
+    db
+      .from("submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("phone_wa", phone)
+      .gte("created_at", ago(24 * 3600e3)),
+    db
+      .from("submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("ip_hash", ipHash)
+      .gte("created_at", ago(3600e3)),
+  ]);
+  const limited = checkRateLimit(
+    { phoneLastDay: byPhone.count ?? 0, ipLastHour: byIp.count ?? 0 },
+    {
+      phonePerDay: settings.ratePhonePerDay ?? DEFAULT_LIMITS.phonePerDay,
+      ipPerHour: settings.rateIpPerHour ?? DEFAULT_LIMITS.ipPerHour,
+    },
+  );
+  if (limited) return bad(limited.message, 429);
 
   let utm: Record<string, string> = {};
   try {
     utm = f.utm ? (JSON.parse(f.utm) as Record<string, string>) : {};
   } catch {}
 
-  const db = supabaseAdmin();
   const id = randomUUID();
-  const photoPath = `${id}/photo.${photo.type === "image/png" ? "png" : "jpg"}`;
+  const photoPath = `${id}/photo.${kind === "png" ? "png" : "jpg"}`;
 
   const up = await db.storage
     .from("uploads")
-    .upload(photoPath, Buffer.from(await photo.arrayBuffer()), { contentType: photo.type });
+    .upload(photoPath, bytes, { contentType: kind === "png" ? "image/png" : "image/jpeg" });
   if (up.error) return bad("Upload foto gagal, coba lagi.", 500);
 
   const { data, error } = await db
@@ -73,6 +103,7 @@ export async function POST(request: Request) {
       consent_version: CONSENT_VERSION,
       photo_path: photoPath,
       utm,
+      ip_hash: ipHash,
     })
     .select("public_token")
     .single();

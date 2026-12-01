@@ -8,6 +8,8 @@ export interface AppSettings {
   slotIntervalSec: number | null;
   ugcSlotsPerLoop: number | null;
   loopSec: number | null;
+  ratePhonePerDay: number | null;
+  rateIpPerHour: number | null;
   /** Iklan reguler yang diputar player di antara UGC, diisi lewat settings key `ad_playlist` */
   adPlaylist: { url: string; seconds: number }[];
 }
@@ -22,6 +24,8 @@ export async function getSettings(): Promise<AppSettings> {
     slotIntervalSec: num("slot_interval_sec"),
     ugcSlotsPerLoop: num("ugc_slots_per_loop"),
     loopSec: num("loop_sec"),
+    ratePhonePerDay: num("rate_phone_per_day"),
+    rateIpPerHour: num("rate_ip_per_hour"),
     adPlaylist: parseAds(m.get("ad_playlist")),
   };
 }

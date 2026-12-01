@@ -9,6 +9,8 @@ interface S {
   slotIntervalSec: number | null;
   ugcSlotsPerLoop: number | null;
   loopSec: number | null;
+  ratePhonePerDay: number | null;
+  rateIpPerHour: number | null;
   adPlaylist: { url: string; seconds: number }[];
 }
 
@@ -52,7 +54,13 @@ export function SettingsTab() {
   const num = (
     label: string,
     hint: string,
-    key: "slotIntervalSec" | "ugcSlotsPerLoop" | "loopSec" | "retentionDays",
+    key:
+      | "slotIntervalSec"
+      | "ugcSlotsPerLoop"
+      | "loopSec"
+      | "retentionDays"
+      | "ratePhonePerDay"
+      | "rateIpPerHour",
   ) => (
     <label className="block">
       <span className="text-sm font-semibold">{label}</span>
@@ -96,6 +104,12 @@ export function SettingsTab() {
         "loopSec",
       )}
       {num("Retensi foto (hari)", "Foto dihapus setelah tayang atau ditolak.", "retentionDays")}
+      {num("Batas kiriman per nomor WA per hari", "Kosong = default 3.", "ratePhonePerDay")}
+      {num(
+        "Batas kiriman per IP per jam",
+        "Kosong = default 3. Satu jaringan seluler bisa dipakai banyak orang di CFD, naikkan kalau ada yang terblokir.",
+        "rateIpPerHour",
+      )}
       <label className="block">
         <span className="text-sm font-semibold">Iklan reguler di player</span>
         <textarea

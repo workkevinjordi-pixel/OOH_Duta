@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { sweepStuck } from "@/lib/server/sweep";
 import { requireAdmin } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -6,6 +8,7 @@ const TTL = 900;
 export async function GET() {
   const a = await requireAdmin();
   if (a instanceof Response) return a;
+  after(() => sweepStuck().catch(() => {}));
   const db = supabaseAdmin();
   const { data, error } = await db
     .from("submissions")
