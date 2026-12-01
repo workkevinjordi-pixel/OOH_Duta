@@ -12,7 +12,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "template:dummy": "tsx scripts/make-dummy-template.ts",
-    "eval": "tsx scripts/eval.ts"
+    "eval": "tsx scripts/eval.ts",
+    "copy:models": "node scripts/copy-models.mjs",
+    "predev": "npm run copy:models",
+    "prebuild": "npm run copy:models"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -27,6 +30,7 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },

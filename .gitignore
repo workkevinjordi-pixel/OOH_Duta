@@ -44,3 +44,5 @@ supabase/.temp
 eval/out
 eval/photos/*
 !eval/photos/.gitkeep
+public/models
+.claude/
