@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { PLAYER_DEFAULTS, tokenMatches } from "@/lib/player/sequence";
 import { getSettings } from "@/lib/server/settings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -51,10 +52,16 @@ export async function GET(req: Request) {
 
   return Response.json(
     {
-      ads: settings.adPlaylist.length ? settings.adPlaylist : [],
+      ads: settings.adPlaylist.length ? settings.adPlaylist : devAds(),
       ugc,
       config: { ugcSlotsPerLoop: slots, ugcSlotSeconds: slotSeconds },
     },
     { headers: { "cache-control": "no-store" } },
   );
+}
+
+/** Khusus development: kalau iklan reguler belum diisi di admin, putar media uji coba dari public/dev. */
+function devAds(): { url: string; seconds: number }[] {
+  if (process.env.NODE_ENV !== "development") return [];
+  return existsSync("public/dev/attract.png") ? [{ url: "/dev/attract.png", seconds: 15 }] : [];
 }
