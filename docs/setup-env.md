@@ -40,7 +40,7 @@ Cara A, CLI:
 ```bash
 supabase login
 supabase link --project-ref ynovwctdjgdidotzobiv
-supabase db push
+supabase db push --remote
 ```
 
 Cara B, tanpa CLI: buka Dashboard > SQL Editor, tempel isi
@@ -80,7 +80,7 @@ openssl rand -hex 16
 
 - Cron penghapusan media berjalan harian lewat `vercel.json` (`/api/cron/retention`). Di Vercel, tambahkan `CRON_SECRET` sebagai Environment Variable, Vercel mengirimnya otomatis sebagai Bearer token.
 - Tes manual: `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/retention`
-- Migration tambahan (`20261201010000_rate_limit.sql` dan `20261201020000_wipe_personal.sql`) menambah kolom `ip_hash` dan mengizinkan nama dan nomor WA dikosongkan. Jalankan `supabase db push` lagi.
+- Migration tambahan (`20261201010000_rate_limit.sql` dan `20261201020000_wipe_personal.sql`) menambah kolom `ip_hash` dan mengizinkan nama dan nomor WA dikosongkan. Jalankan `supabase db push --remote` lagi.
 - Setelah masa retensi, submission yang **tidak** mencentang minat dihapus foto, output, nama, dan nomor WA-nya. Yang mencentang minat hanya dihapus medianya, datanya tetap untuk leads.
 - Batas kiriman per nomor WA dan per IP bisa diubah di admin, tab Pengaturan.
 

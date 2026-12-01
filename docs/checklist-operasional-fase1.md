@@ -12,7 +12,7 @@
 
 - [ ] Domain final dan hosting Vercel terpasang (Q4). `PUBLIC_BASE_URL` diisi domain final.
 - [ ] Semua env terisi di Vercel (lihat `docs/setup-env.md`), termasuk `CRON_SECRET`, `IP_HASH_SALT`, `PLAYER_TOKEN`, `ADMIN_EMAIL_ALLOWLIST`.
-- [ ] Migration ter-apply di Supabase production (`supabase db push`).
+- [ ] Migration ter-apply di Supabase production (`supabase db push --remote`).
 - [ ] Akun moderator dibuat dan bisa login ke `/admin`.
 - [ ] Template final dari designer terpasang di `templates/`, lulus `npm run template:check`. `TEMPLATE_PREFIX` diperbarui.
 - [ ] Keputusan provider head swap (hasil benchmark Fase 0, gate sekitar 90% layak). `HEADSWAP_PROVIDER` diisi.

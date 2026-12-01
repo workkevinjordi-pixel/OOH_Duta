@@ -16,7 +16,7 @@ Migration ada di `supabase/migrations`. Dengan Supabase CLI:
 
 ```bash
 supabase link --project-ref <ref>
-supabase db push
+supabase db push --remote
 ```
 
 Atau tempel isi file migration ke SQL Editor di dashboard Supabase.
