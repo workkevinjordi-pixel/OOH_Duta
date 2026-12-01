@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { PLAYER_DEFAULTS, tokenMatches } from "@/lib/player/sequence";
 import { getSettings } from "@/lib/server/settings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -52,7 +51,7 @@ export async function GET(req: Request) {
 
   return Response.json(
     {
-      ads: settings.adPlaylist.length ? settings.adPlaylist : devAds(),
+      ads: settings.adPlaylist.length ? settings.adPlaylist : defaultAds(),
       ugc,
       config: { ugcSlotsPerLoop: slots, ugcSlotSeconds: slotSeconds },
     },
@@ -60,8 +59,11 @@ export async function GET(req: Request) {
   );
 }
 
-/** Khusus development: kalau iklan reguler belum diisi di admin, putar media uji coba dari public/dev. */
-function devAds(): { url: string; seconds: number }[] {
-  if (process.env.NODE_ENV !== "development") return [];
-  return existsSync("public/dev/attract.png") ? [{ url: "/dev/attract.png", seconds: 15 }] : [];
+/**
+ * Iklan default kalau `ad_playlist` di admin masih kosong, diisi lewat env DEFAULT_AD_URL
+ * (mis. /demo/attract.png untuk uji coba). Kosong = hanya UGC dan layar cadangan.
+ */
+function defaultAds(): { url: string; seconds: number }[] {
+  const url = process.env.DEFAULT_AD_URL;
+  return url ? [{ url, seconds: 15 }] : [];
 }

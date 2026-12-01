@@ -10,7 +10,8 @@ const nextConfig: NextConfig = {
       "./templates/**",
       "./node_modules/@vladmandic/human/models/blazeface.*",
       "./node_modules/@vladmandic/human/dist/human.node-wasm.js",
-      "./node_modules/@tensorflow/tfjs-backend-wasm/dist/**",
+      // human.node-wasm.js dimuat lewat path file, jadi dependensinya tidak ikut terlacak otomatis
+      "./node_modules/@tensorflow/**",
     ],
   },
   turbopack: {
