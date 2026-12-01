@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { buildSequence, PLAYER_DEFAULTS, type PlayItem } from "@/lib/player/sequence";
 
@@ -46,8 +47,22 @@ function Fallback() {
 }
 
 export function Player() {
-  const token = useSearchParams().get("token") ?? "";
+  const params = useSearchParams();
+  const token = params.get("token") ?? "";
+  const code = params.get("code") ?? "cfd";
   const [current, setCurrent] = useState<PlayItem | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
+
+  // QR ke short link kampanye, selalu tampil di layar kecuali iklan reguler (iklan client bisa punya QR sendiri)
+  useEffect(() => {
+    QRCode.toDataURL(`${location.origin}/r/${code}?m=qr`, {
+      errorCorrectionLevel: "M",
+      margin: 1,
+      width: 480,
+    })
+      .then(setQr)
+      .catch(() => {});
+  }, [code]);
 
   useEffect(() => {
     let cancelled = false;
@@ -117,6 +132,15 @@ export function Player() {
           alt=""
           className="player-fade absolute inset-0 size-full object-contain"
         />
+      )}
+      {qr && current?.kind !== "ad" && (
+        <div className="absolute bottom-[3vh] left-[2vw] w-[13vw] rounded-[1vw] bg-white p-[0.8vw] text-center shadow-2xl">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qr} alt="QR untuk ikut" className="w-full" />
+          <p className="mt-[0.3vw] text-[1.1vw] leading-tight font-bold text-[#0f3d3e]">
+            Scan, foto, tayang di sini
+          </p>
+        </div>
       )}
     </div>
   );
