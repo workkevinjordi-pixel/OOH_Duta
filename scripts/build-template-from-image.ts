@@ -10,6 +10,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { createHumanDetector, largestFace } from "../src/lib/pipeline";
 
 function arg(name: string, fallback?: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -28,6 +29,9 @@ async function main() {
   const ry = Number(arg("ry"));
   const anchorWidth = Number(arg("anchor-width"));
   const growFill = Number(arg("grow", "10"));
+  const anchorCy = Number(arg("anchor-cy", String(cy)));
+  const sceneRx = Number(arg("scene-rx", String(rx + 12)));
+  const sceneRy = Number(arg("scene-ry", String(ry + 4)));
   // Opsional: persegi leher "x,y,lebar,tinggi" yang digabung ke mask supaya leher ikut digambar ulang
   const neckArg = process.argv.includes("--neck") ? arg("neck") : undefined;
   const neck = neckArg ? neckArg.split(",").map(Number) : null;
@@ -125,11 +129,34 @@ async function main() {
     property: "grand-rivera",
     gender,
     master_size: [W, H],
-    head_anchor: { cx, cy, width: anchorWidth, rotation_deg: 0 },
+    head_anchor: { cx, cy: anchorCy, width: anchorWidth, rotation_deg: 0 },
     mask_feather_px: Number(arg("feather", "8")),
     outputs: { dooh: [1920, 1080], story: [1080, 1920], wa: [1080, 1350] },
     crops: { story: crop(9, 16), wa: crop(4, 5) },
   };
+  // Bahan mode gambar utuh: gambar asli lengkap, mask scene yang lebih lebar, dan posisi wajah model
+  await sharp(src).jpeg({ quality: 95 }).toFile(path.join(dir, "reference.jpg"));
+  const sceneMask = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="black"/><ellipse cx="${cx}" cy="${cy}" rx="${sceneRx}" ry="${sceneRy}" fill="white"/>${neck ? `<rect x="${neck[0]}" y="${neck[1]}" width="${neck[2]}" height="${neck[3]}" fill="white"/>` : ""}</svg>`,
+  );
+  await sharp(sceneMask).png().toFile(path.join(dir, "head-mask-scene.png"));
+  const srcFaces = await createHumanDetector().detect(
+    await sharp(src).jpeg({ quality: 92 }).toBuffer(),
+  );
+  const face = largestFace(srcFaces);
+  if (face) {
+    (config as Record<string, unknown>).face_target = {
+      x: Math.round(face.x),
+      y: Math.round(face.y),
+      width: Math.round(face.width),
+      height: Math.round(face.height),
+    };
+    console.log("face_target", JSON.stringify((config as Record<string, unknown>).face_target));
+  } else {
+    console.warn(
+      "Wajah model tidak terdeteksi, face_target tidak diisi (mode gambar utuh butuh ini)",
+    );
+  }
   await writeFile(path.join(dir, "template.json"), JSON.stringify(config, null, 2) + "\n");
   console.log(`Template ditulis ke ${dir} (${W}x${H}), titik isi ${unknown.length} piksel`);
 }

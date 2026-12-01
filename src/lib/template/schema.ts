@@ -24,6 +24,17 @@ export const templateSchema = z
       rotation_deg: z.number().default(0),
     }),
     mask_feather_px: z.number().int().min(0).max(64).default(6),
+    /** Posisi wajah model di gambar asli (piksel master). Dipakai untuk menyelaraskan hasil provider gambar utuh. */
+    face_target: z
+      .object({
+        x: z.number(),
+        y: z.number(),
+        width: z.number().positive(),
+        height: z.number().positive(),
+      })
+      .optional(),
+    /** Feather untuk head-mask-scene.png (mode gambar utuh). */
+    scene_feather_px: z.number().int().min(0).max(64).default(24),
     outputs: z.object({ dooh: size, story: size, wa: size }),
     crops: z.object({ story: crop, wa: crop }),
   })

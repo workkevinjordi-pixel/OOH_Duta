@@ -7,6 +7,7 @@ const factories: Record<string, () => HeadSwapProvider> = {
   mock: () => createMockProvider(),
   "segment-paste": () => createSegmentPasteProvider(),
   "openai-edit": () => createOpenAiEditProvider(),
+  "openai-scene": () => createOpenAiEditProvider({ mode: "scene" }),
 };
 
 export const PROVIDER_NAMES = Object.keys(factories);

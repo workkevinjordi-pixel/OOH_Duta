@@ -8,6 +8,8 @@ export interface HeadSwapInput {
   templateBase: Buffer;
   /** head-mask.png (encoded) */
   headMask: Buffer;
+  /** reference.jpg template (kepala model masih ada), untuk provider gambar utuh */
+  templateReference?: Buffer | null;
   /** Kotak wajah hasil deteksi server, dalam piksel foto yang dinormalisasi */
   face: FaceBox;
 }

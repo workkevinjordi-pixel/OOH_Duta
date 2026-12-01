@@ -24,7 +24,17 @@ const PROMPT = [
   "The neck must connect naturally to the shirt collar. Do not change anything outside the masked area.",
 ].join(" ");
 
+const SCENE_PROMPT = [
+  "Image 1 is an advertisement showing a man holding house keys. Image 2 is a photo of a real person.",
+  "Replace the head of the man in image 1 with the head of the person in image 2.",
+  "Keep the identity of the person in image 2 exactly: face, hairstyle, hair color, facial hair, glasses or hijab, and skin tone.",
+  "Match the lighting and warm color grading of image 1 so the head looks naturally photographed in that scene.",
+  "Keep everything else in image 1 exactly as it is: the house, the text, the logo, the pose, the hand and keys, the clothes and the composition.",
+].join(" ");
+
 export interface OpenAiEditOptions {
+  /** mask: edit hanya area kepala. scene: gambar utuh digambar ulang, lalu diselaraskan oleh pipeline. */
+  mode?: "mask" | "scene";
   apiKey?: string;
   model?: string;
   fetchImpl?: typeof fetch;
@@ -33,9 +43,10 @@ export interface OpenAiEditOptions {
 const dataUrl = (buf: Buffer, mime: string) => `data:${mime};base64,${buf.toString("base64")}`;
 
 export function createOpenAiEditProvider(opts: OpenAiEditOptions = {}): HeadSwapProvider {
+  const mode = opts.mode ?? "mask";
   return {
-    name: "openai-edit",
-    async generate({ userPhoto, template, templateBase, headMask }) {
+    name: mode === "scene" ? "openai-scene" : "openai-edit",
+    async generate({ userPhoto, template, templateBase, headMask, templateReference }) {
       const apiKey = opts.apiKey ?? process.env.HEADSWAP_API_KEY ?? process.env.OPENAI_API_KEY;
       if (!apiKey) throw new Error("HEADSWAP_API_KEY belum diisi");
       const model = opts.model ?? (process.env.HEADSWAP_MODEL || DEFAULT_MODEL);
@@ -60,45 +71,50 @@ export function createOpenAiEditProvider(opts: OpenAiEditOptions = {}): HeadSwap
       const offY = Math.floor((h - ih) / 2);
       const pad = { top: offY, bottom: h - ih - offY, left: offX, right: w - iw - offX };
 
-      const base = await sharp(templateBase)
+      const baseSource = mode === "scene" && templateReference ? templateReference : templateBase;
+      const base = await sharp(baseSource)
         .resize(iw, ih, { fit: "fill" })
         .extend({ ...pad, extendWith: "copy" })
         .jpeg({ quality: 92 })
         .toBuffer();
 
-      // Mask: alpha 0 (transparan) = area yang boleh diedit. Sedikit diperlebar supaya rambut muat,
-      // karena hasil akhir tetap dipotong oleh mask template. Bingkai selalu dijaga (alpha 255).
-      const grow = Math.max(4, Math.round(14 * (iw / W)));
-      const inner = await sharp(headMask)
-        .resize(iw, ih, { fit: "fill" })
-        .greyscale()
-        .threshold(128)
-        .dilate(grow)
-        .negate()
-        .toColourspace("b-w")
-        .raw()
-        .toBuffer();
-      if (inner.length !== iw * ih) throw new Error("mask bukan 1 channel");
-      const rgba = Buffer.alloc(w * h * 4);
-      for (let i = 3; i < rgba.length; i += 4) rgba[i] = 255;
-      for (let y = 0; y < ih; y++) {
-        for (let x = 0; x < iw; x++) rgba[((y + offY) * w + x + offX) * 4 + 3] = inner[y * iw + x];
+      let mask: Buffer | null = null;
+      if (mode === "mask") {
+        // Mask: alpha 0 (transparan) = area yang boleh diedit. Sedikit diperlebar supaya rambut muat,
+        // karena hasil akhir tetap dipotong oleh mask template. Bingkai selalu dijaga (alpha 255).
+        const grow = Math.max(4, Math.round(14 * (iw / W)));
+        const inner = await sharp(headMask)
+          .resize(iw, ih, { fit: "fill" })
+          .greyscale()
+          .threshold(128)
+          .dilate(grow)
+          .negate()
+          .toColourspace("b-w")
+          .raw()
+          .toBuffer();
+        if (inner.length !== iw * ih) throw new Error("mask bukan 1 channel");
+        const rgba = Buffer.alloc(w * h * 4);
+        for (let i = 3; i < rgba.length; i += 4) rgba[i] = 255;
+        for (let y = 0; y < ih; y++) {
+          for (let x = 0; x < iw; x++)
+            rgba[((y + offY) * w + x + offX) * 4 + 3] = inner[y * iw + x];
+        }
+        mask = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
+          .png()
+          .toBuffer();
       }
-      const mask = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
-        .png()
-        .toBuffer();
 
       const res = await doFetch(ENDPOINT, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
         body: JSON.stringify({
           model,
-          prompt: PROMPT,
+          prompt: mode === "scene" ? SCENE_PROMPT : PROMPT,
           images: [
             { image_url: dataUrl(base, "image/jpeg") },
             { image_url: dataUrl(userPhoto, "image/jpeg") },
           ],
-          mask: { image_url: dataUrl(mask, "image/png") },
+          ...(mask ? { mask: { image_url: dataUrl(mask, "image/png") } } : {}),
           size: `${w}x${h}`,
           quality: process.env.HEADSWAP_QUALITY || "medium",
           output_format: "png",
@@ -128,6 +144,8 @@ export function createOpenAiEditProvider(opts: OpenAiEditOptions = {}): HeadSwap
         image,
         meta: {
           approach: "A",
+          mode,
+          fullScene: mode === "scene",
           model,
           size: `${w}x${h}`,
           quality: process.env.HEADSWAP_QUALITY || "medium",

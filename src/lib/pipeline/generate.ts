@@ -6,6 +6,7 @@ import {
   type LoadedTemplate,
   type OutputKind,
 } from "@/lib/template";
+import { alignToTarget, largestFace } from "./align";
 import { normalizePhoto } from "./normalize";
 import type { FaceBox, FaceDetector, HeadSwapProvider } from "./types";
 
@@ -60,6 +61,7 @@ export async function generateFromPhoto(
         template: template.config,
         templateBase,
         headMask,
+        templateReference: template.reference,
         face: faces[0],
       });
     } catch (err) {
@@ -70,12 +72,30 @@ export async function generateFromPhoto(
     return fail(`provider_error: ${lastError instanceof Error ? lastError.message : "unknown"}`);
   }
 
-  const layer = await sharp(generated.image)
-    .resize(w, h, { fit: "fill" })
-    .ensureAlpha()
-    .raw()
-    .toBuffer();
-  const master = await compositeMaster(template, layer);
+  let layer: Buffer;
+  let compositeTemplate = template;
+  const { face_target: target } = template.config;
+  if (generated.meta.fullScene === true && target && template.sceneMask) {
+    // Mode gambar utuh: selaraskan wajah hasil ke posisi wajah model, lalu ambil hanya area scene mask
+    const resultFaces = await deps.detector.detect(
+      await sharp(generated.image).jpeg({ quality: 90 }).toBuffer(),
+    );
+    const found = largestFace(resultFaces);
+    if (!found) return fail("no_face_in_result");
+    layer = await alignToTarget(generated.image, [w, h], found, target);
+    compositeTemplate = {
+      ...template,
+      mask: template.sceneMask,
+      config: { ...template.config, mask_feather_px: template.config.scene_feather_px },
+    };
+  } else {
+    layer = await sharp(generated.image)
+      .resize(w, h, { fit: "fill" })
+      .ensureAlpha()
+      .raw()
+      .toBuffer();
+  }
+  const master = await compositeMaster(compositeTemplate, layer);
   const outputs = await exportOutputs(template, master);
   return { ok: true, outputs, meta: generated.meta, face: faces[0], durationMs: now() - started };
 }

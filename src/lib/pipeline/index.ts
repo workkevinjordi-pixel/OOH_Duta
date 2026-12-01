@@ -7,3 +7,4 @@ export { createMockProvider } from "./providers/mock";
 export { createSegmentPasteProvider } from "./providers/segment-paste";
 export { createHumanDetector } from "./detectors/human";
 export * from "./providers/registry";
+export * from "./align";

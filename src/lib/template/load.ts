@@ -11,6 +11,10 @@ export interface LoadedTemplate {
   mask: Buffer;
   /** RGBA mentah ukuran master, atau null kalau tidak ada overlay */
   overlay: Buffer | null;
+  /** reference.jpg (encoded): gambar asli lengkap dengan kepala model, bahan untuk provider gambar utuh */
+  reference: Buffer | null;
+  /** head-mask-scene.png (1 channel): mask lebih lebar untuk mode gambar utuh */
+  sceneMask: Buffer | null;
   width: number;
   height: number;
 }
@@ -61,5 +65,27 @@ export async function loadTemplate(dir: string): Promise<LoadedTemplate> {
     }
   }
 
-  return { config, base, mask, overlay, width, height };
+  let reference: Buffer | null = null;
+  try {
+    reference = await readFile(path.join(dir, "reference.jpg"));
+  } catch {
+    // opsional
+  }
+
+  let sceneMask: Buffer | null = null;
+  try {
+    const sm = await sharp(path.join(dir, "head-mask-scene.png"))
+      .removeAlpha()
+      .greyscale()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    if (sm.info.width !== width || sm.info.height !== height) {
+      throw new Error(`head-mask-scene.png harus ${width}x${height}`);
+    }
+    sceneMask = sm.data;
+  } catch (err) {
+    if (/harus \d+x\d+/.test(String(err))) throw err;
+  }
+
+  return { config, base, mask, overlay, reference, sceneMask, width, height };
 }

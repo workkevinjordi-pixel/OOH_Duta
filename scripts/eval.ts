@@ -35,7 +35,7 @@ async function main() {
   const names =
     providerArg === "all"
       ? PROVIDER_NAMES.filter(
-          (n) => n !== "mock" && (n !== "openai-edit" || process.env.HEADSWAP_API_KEY),
+          (n) => n !== "mock" && (!n.startsWith("openai-") || process.env.HEADSWAP_API_KEY),
         )
       : providerArg.split(",");
   const maleId = arg("male", "grand-rivera-male-01")!;
