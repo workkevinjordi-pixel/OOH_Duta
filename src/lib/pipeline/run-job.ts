@@ -12,6 +12,10 @@ export interface JobDeps {
   saveOutput: (submissionId: string, kind: OutputKind, image: ExportedImage) => Promise<string>;
   updateSubmission: (id: string, patch: SubmissionPatch) => Promise<void>;
   logEvent: (name: string, props: Record<string, unknown>) => Promise<void>;
+  /** Kalau mengembalikan true, foto yang selesai diproses langsung disetujui tanpa review moderator */
+  autoApprove?: () => Promise<boolean>;
+  nextQueuePosition?: () => Promise<number>;
+  logAutoApproval?: (id: string) => Promise<void>;
   now?: () => number;
 }
 
@@ -21,6 +25,7 @@ export interface SubmissionPatch {
   output_dooh_path?: string;
   output_story_path?: string;
   output_wa_path?: string;
+  queue_position?: number;
 }
 
 export interface JobInput {
@@ -76,6 +81,10 @@ export async function runSubmissionJob(job: JobInput, deps: JobDeps): Promise<Jo
     const durationMs = now() - started;
     await move("processing", "generated", paths);
     await move("generated", "pending_review");
+    if (deps.autoApprove && deps.nextQueuePosition && (await deps.autoApprove())) {
+      await move("pending_review", "approved", { queue_position: await deps.nextQueuePosition() });
+      await deps.logAutoApproval?.(job.id);
+    }
     await deps.logEvent("generate_success", {
       submission_id: job.id,
       provider,

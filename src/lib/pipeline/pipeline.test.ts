@@ -150,3 +150,42 @@ describe("runSubmissionJob", () => {
     expect([meta.width, meta.height]).toEqual(t.config.master_size);
   });
 });
+
+describe("auto approve", () => {
+  it("menyetujui otomatis setelah pending_review dan mencatat persetujuan sistem", async () => {
+    const logged: string[] = [];
+    const { deps, patches } = makeDeps({
+      autoApprove: async () => true,
+      nextQueuePosition: async () => 7,
+      logAutoApproval: async (id) => void logged.push(id),
+    });
+    const r = await runSubmissionJob(job, deps);
+    expect(r.ok).toBe(true);
+    expect(patches.map((p) => p.status)).toEqual([
+      "processing",
+      "generated",
+      "pending_review",
+      "approved",
+    ]);
+    expect(patches.at(-1)?.queue_position).toBe(7);
+    expect(logged).toEqual(["s1"]);
+  });
+
+  it("saklar mati: berhenti di pending_review untuk review moderator", async () => {
+    const { deps, patches } = makeDeps({
+      autoApprove: async () => false,
+      nextQueuePosition: async () => 1,
+    });
+    await runSubmissionJob(job, deps);
+    expect(patches.at(-1)?.status).toBe("pending_review");
+  });
+
+  it("job gagal tidak pernah disetujui otomatis", async () => {
+    const { deps, patches } = makeDeps(
+      { autoApprove: async () => true, nextQueuePosition: async () => 1 },
+      [],
+    );
+    await runSubmissionJob(job, deps);
+    expect(patches.map((p) => p.status)).toEqual(["processing", "failed"]);
+  });
+});

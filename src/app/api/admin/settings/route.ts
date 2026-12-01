@@ -11,6 +11,7 @@ export async function GET() {
 
 const schema = z.object({
   submissionsOpen: z.boolean(),
+  autoApprove: z.boolean(),
   retentionDays: z.number().int().min(1).max(365),
   slotIntervalSec: z.number().int().min(1).max(3600).nullable(),
   ugcSlotsPerLoop: z.number().int().min(1).max(100).nullable(),
@@ -48,6 +49,7 @@ export async function PUT(req: Request) {
 
   const entries: [string, unknown][] = [
     ["submissions_open", s.submissionsOpen],
+    ["auto_approve", s.autoApprove],
     ["retention_days", s.retentionDays],
     ["slot_interval_sec", s.slotIntervalSec],
     ["ugc_slots_per_loop", s.ugcSlotsPerLoop],

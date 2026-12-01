@@ -2,6 +2,7 @@ import "server-only";
 import path from "node:path";
 import { createHumanDetector, getProvider, runSubmissionJob, type JobDeps } from "@/lib/pipeline";
 import { loadTemplate } from "@/lib/template";
+import { getSettings } from "@/lib/server/settings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const detector = createHumanDetector();
@@ -37,6 +38,30 @@ function buildDeps(submissionId: string): JobDeps {
     },
     logEvent: async (name, props) => {
       await db.from("events").insert({ submission_id: submissionId, name, props });
+    },
+    autoApprove: async () => (await getSettings()).autoApprove,
+    nextQueuePosition: async () => {
+      const { data } = await db
+        .from("submissions")
+        .select("queue_position")
+        .in("status", ["approved", "queued"])
+        .not("queue_position", "is", null)
+        .order("queue_position", { ascending: false })
+        .limit(1);
+      return (data?.[0]?.queue_position ?? 0) + 1;
+    },
+    logAutoApproval: async (id) => {
+      // Tercatat sebagai persetujuan sistem, bukan moderator, supaya jejaknya jelas saat review dinyalakan lagi
+      await db.from("moderation_log").insert({
+        submission_id: id,
+        moderator_email: "system:auto-approve",
+        action: "approve",
+        reason_code: null,
+        note: "auto approve (review dimatikan)",
+      });
+      await db
+        .from("events")
+        .insert({ submission_id: id, name: "moderation_approve", props: { auto: true } });
     },
   };
 }

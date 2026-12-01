@@ -5,6 +5,7 @@ import { api } from "./api";
 import { parseQrSlot } from "@/lib/player/qr-slot";
 
 interface S {
+  autoApprove: boolean;
   submissionsOpen: boolean;
   retentionDays: number;
   slotIntervalSec: number | null;

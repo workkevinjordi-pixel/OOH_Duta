@@ -20,6 +20,7 @@ export function ReviewTab() {
   const [rejecting, setRejecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [auto, setAuto] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -37,6 +38,12 @@ export function ReviewTab() {
     const t = setInterval(load, 15000);
     return () => clearInterval(t);
   }, [load]);
+
+  useEffect(() => {
+    api<{ autoApprove: boolean }>("/api/admin/settings")
+      .then((r) => setAuto(r.autoApprove))
+      .catch(() => {});
+  }, []);
 
   const current = items[0];
 
@@ -91,6 +98,12 @@ export function ReviewTab() {
           Pintasan: A = approve, R = reject lalu angka 1-7
         </span>
       </div>
+      {auto && (
+        <p className="mb-3 rounded-lg bg-amber-100 p-3 text-sm font-semibold text-amber-900 ring-2 ring-amber-400">
+          Auto approve AKTIF: foto yang selesai diproses langsung tayang tanpa review. Matikan di
+          tab Pengaturan sebelum go-public.
+        </p>
+      )}
       {error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {!current ? (
         <p className="rounded-xl bg-white p-8 text-center text-black/60">

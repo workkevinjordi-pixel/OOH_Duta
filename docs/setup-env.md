@@ -134,3 +134,9 @@ Semuanya otomatis setelah moderator approve:
 5. Layar memenuhi seluruh area. Sisa layar di sisi gambar diisi salinan gambar yang dibuat buram, tidak ada pita hitam atau berwarna. Tekan F atau klik dua kali untuk layar penuh di browser biasa (perangkat kiosk atau widget CMS biasanya sudah penuh).
 
 Tidak ada foto dan tidak ada iklan: layar cadangan statis tampil. Layar tidak pernah kosong.
+
+## Auto approve (uji coba)
+
+Selama `AUTO_APPROVE=true` (atau saklar Auto approve di admin menyala), foto yang selesai diproses langsung disetujui, masuk antrian tayang, dan muncul di `/display` tanpa review moderator. Persetujuannya tercatat sebagai `system:auto-approve` di `moderation_log`.
+
+**Sebelum go-public:** matikan saklar di admin (tab Pengaturan) dan ubah `AUTO_APPROVE` di Vercel menjadi `false`, supaya moderator memeriksa foto sebelum tayang.

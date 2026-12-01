@@ -3,6 +3,8 @@ import type { AdItem } from "@/lib/player/sequence";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export interface AppSettings {
+  /** Lewati review moderator: foto yang selesai diproses langsung disetujui dan tayang. Untuk uji coba. */
+  autoApprove: boolean;
   submissionsOpen: boolean;
   retentionDays: number;
   /** Kosong sampai bisnis memutuskan (D12). Estimasi tayang disembunyikan kalau null. */
@@ -21,7 +23,10 @@ export async function getSettings(): Promise<AppSettings> {
   const { data } = await supabaseAdmin().from("settings").select("key,value");
   const m = new Map((data ?? []).map((r) => [r.key as string, r.value as unknown]));
   const num = (k: string) => (typeof m.get(k) === "number" ? (m.get(k) as number) : null);
+  const auto = m.get("auto_approve");
   return {
+    // Nilai di admin menang, kalau belum pernah diatur ikut env AUTO_APPROVE
+    autoApprove: typeof auto === "boolean" ? auto : process.env.AUTO_APPROVE === "true",
     submissionsOpen: m.get("submissions_open") !== false,
     retentionDays: num("retention_days") ?? Number(process.env.RETENTION_DAYS ?? 7),
     slotIntervalSec: num("slot_interval_sec"),
