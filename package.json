@@ -12,7 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "template:dummy": "tsx scripts/make-dummy-template.ts",
-    "eval": "tsx scripts/eval.ts",
+    "eval": "tsx --env-file=.env.local scripts/eval.ts",
     "copy:models": "node scripts/copy-models.mjs",
     "predev": "npm run copy:models",
     "prebuild": "npm run copy:models",

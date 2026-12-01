@@ -1,10 +1,12 @@
 import type { HeadSwapProvider } from "../types";
 import { createMockProvider } from "./mock";
+import { createOpenAiEditProvider } from "./openai-edit";
 import { createSegmentPasteProvider } from "./segment-paste";
 
 const factories: Record<string, () => HeadSwapProvider> = {
   mock: () => createMockProvider(),
   "segment-paste": () => createSegmentPasteProvider(),
+  "openai-edit": () => createOpenAiEditProvider(),
 };
 
 export const PROVIDER_NAMES = Object.keys(factories);

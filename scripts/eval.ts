@@ -33,7 +33,11 @@ async function main() {
   const input = arg("input", "./eval/photos")!;
   const providerArg = arg("provider", "all")!;
   const names =
-    providerArg === "all" ? PROVIDER_NAMES.filter((n) => n !== "mock") : providerArg.split(",");
+    providerArg === "all"
+      ? PROVIDER_NAMES.filter(
+          (n) => n !== "mock" && (n !== "openai-edit" || process.env.HEADSWAP_API_KEY),
+        )
+      : providerArg.split(",");
   const maleId = arg("male", "dummy-male-01")!;
   const femaleId = arg("female", "dummy-female-01")!;
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
