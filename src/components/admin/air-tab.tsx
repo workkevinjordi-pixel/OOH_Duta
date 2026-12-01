@@ -18,11 +18,13 @@ interface Row {
 export function AirTab() {
   const [items, setItems] = useState<Row[]>([]);
   const [baseUrl, setBaseUrl] = useState("");
+  const [displayPath, setDisplayPath] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const r = await api<{ items: Row[]; baseUrl: string }>("/api/admin/air");
+      const r = await api<{ items: Row[]; baseUrl: string; displayPath: string }>("/api/admin/air");
+      setDisplayPath(r.displayPath);
       setItems(r.items);
       setBaseUrl(r.baseUrl || window.location.origin);
     } catch (e) {
@@ -69,7 +71,22 @@ export function AirTab() {
   const btn = "rounded-lg border border-black/15 px-2.5 py-1.5 text-sm hover:bg-black/5";
   return (
     <section>
-      <h2 className="mb-3 text-xl font-bold">Antrian tayang</h2>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <h2 className="text-xl font-bold">Antrian tayang</h2>
+        {displayPath && (
+          <a
+            href={displayPath}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-black/15 px-3 py-1.5 text-sm font-semibold hover:bg-black/5"
+          >
+            Buka layar display
+          </a>
+        )}
+        <span className="text-xs text-black/60">
+          Foto yang disetujui otomatis tayang di layar display, tidak perlu langkah lain.
+        </span>
+      </div>
       {error && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {items.length === 0 ? (
         <p className="rounded-xl bg-white p-8 text-center text-black/60">Antrian kosong.</p>

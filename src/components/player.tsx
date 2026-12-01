@@ -3,7 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
-import { buildSequence, PLAYER_DEFAULTS, type PlayItem } from "@/lib/player/sequence";
+import { newPickState, pickNext } from "@/lib/player/pick";
+import { PLAYER_DEFAULTS, type PlayItem } from "@/lib/player/sequence";
 
 interface Playlist {
   ads: { url: string; seconds: number }[];
@@ -77,36 +78,53 @@ export function Player() {
         keepalive: true,
       }).catch(() => {});
 
+    const fetchList = async (): Promise<Playlist | null> => {
+      try {
+        const res = await fetch(`/api/player/playlist?token=${encodeURIComponent(token)}`, {
+          cache: "no-store",
+        });
+        if (res.ok) return (lastGood = (await res.json()) as Playlist);
+      } catch {
+        // jaringan putus: pakai iklan terakhir yang berhasil diambil
+      }
+      // Foto dari daftar lama tidak dipakai lagi karena URL bertandatangannya bisa sudah kedaluwarsa
+      return lastGood ? { ...lastGood, ugc: [] } : null;
+    };
+
+    const state = newPickState();
+    const POLL_MS = 3000;
+
     async function loop() {
       while (!cancelled) {
         try {
-          let data = lastGood;
-          try {
-            const res = await fetch(`/api/player/playlist?token=${encodeURIComponent(token)}`, {
-              cache: "no-store",
-            });
-            if (res.ok) data = lastGood = (await res.json()) as Playlist;
-          } catch {
-            // pakai daftar terakhir yang berhasil diambil
-          }
+          const data = await fetchList();
+          const cfg = {
+            ugcSlotsPerLoop: data?.config?.ugcSlotsPerLoop ?? PLAYER_DEFAULTS.ugcSlotsPerLoop,
+            ugcSlotSeconds: data?.config?.ugcSlotSeconds ?? PLAYER_DEFAULTS.ugcSlotSeconds,
+          };
+          const item = data ? pickNext(state, data, cfg) : null;
 
-          const seq = data
-            ? buildSequence(data.ads, data.ugc, {
-                ugcSlotsPerLoop: data.config?.ugcSlotsPerLoop ?? PLAYER_DEFAULTS.ugcSlotsPerLoop,
-                ugcSlotSeconds: data.config?.ugcSlotSeconds ?? PLAYER_DEFAULTS.ugcSlotSeconds,
-              })
-            : [];
-
-          if (seq.length === 0) {
+          if (!item) {
             setCurrent(null);
-            await sleep(RETRY_MS);
+            await sleep(POLL_MS);
+            continue;
           }
-          for (const item of seq) {
-            if (cancelled) return;
-            if (!(await preload(item.url))) continue;
-            setCurrent(item);
-            if (item.kind === "ugc") report(item.id);
-            await sleep(item.seconds * 1000);
+          if (!(await preload(item.url))) {
+            await sleep(1000);
+            continue;
+          }
+          setCurrent(item);
+          if (item.kind === "ugc") report(item.id);
+
+          // Selama iklan tampil, cek foto baru tiap beberapa detik. Begitu ada yang disetujui, iklan dipotong
+          // dan foto langsung tayang berikutnya.
+          const until = Date.now() + item.seconds * 1000;
+          while (!cancelled && Date.now() < until) {
+            await sleep(Math.min(POLL_MS, until - Date.now()));
+            if (item.kind === "ad" && Date.now() < until) {
+              const latest = await fetchList();
+              if (latest?.ugc.some((u) => !state.shown.has(u.id))) break;
+            }
           }
           if (Date.now() - started > RELOAD_AFTER_MS) location.reload();
         } catch {

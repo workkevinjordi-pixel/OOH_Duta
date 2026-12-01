@@ -18,7 +18,12 @@ export async function GET() {
     .order("created_at", { ascending: true });
   if (error) return Response.json({ error: "db" }, { status: 500 });
   return Response.json(
-    { items: data, baseUrl: process.env.PUBLIC_BASE_URL ?? "" },
+    {
+      items: data,
+      baseUrl: process.env.PUBLIC_BASE_URL ?? "",
+      // Hanya untuk moderator yang sudah login: tautan layar display lengkap dengan token
+      displayPath: `/display?token=${process.env.PLAYER_TOKEN ?? ""}`,
+    },
     { headers: { "cache-control": "no-store" } },
   );
 }

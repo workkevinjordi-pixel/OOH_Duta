@@ -120,3 +120,16 @@ HEADSWAP_API_KEY=<key OpenAI>
 Jangan pakai `HEADSWAP_MODEL=chatgpt-image-latest`: modelnya hanya menerima ukuran tetap, sehingga bingkai tambahan ikut digambar dan wajah terlalu dihaluskan. Biarkan kosong (model default).
 
 `openai-edit` (mask ketat, D4 terjaga) dan `segment-paste` tetap tersedia sebagai cadangan.
+
+## Layar display DOOH
+
+Alamat layar yang ditampilkan di DOOH: `https://<domain>/display?token=<PLAYER_TOKEN>` (sama dengan `/player`). Tautannya juga tersedia di admin, tab Antrian tayang, tombol Buka layar display.
+
+Semuanya otomatis setelah moderator approve:
+
+1. Foto yang disetujui masuk antrian tayang.
+2. Layar mengecek foto baru tiap 3 detik, dan memotong iklan yang sedang tampil supaya foto langsung tayang berikutnya.
+3. Setelah tayang, status berubah menjadi `aired` dan event `aired` tercatat.
+4. Setelah `ugc_slots_per_loop` foto berturut-turut, satu iklan reguler disisipkan. Tanpa iklan, foto diputar terus.
+
+Tidak ada foto dan tidak ada iklan: layar cadangan statis tampil. Layar tidak pernah kosong.
