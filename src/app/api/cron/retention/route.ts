@@ -33,7 +33,7 @@ export async function GET(req: Request) {
       const { error } = await db.storage.from(bucket).remove(paths);
       if (error) throw new Error("storage");
     },
-    markDeleted: async (id, at) => {
+    markDeleted: async (id, at, { wipePersonal }) => {
       const { error } = await db
         .from("submissions")
         .update({
@@ -43,6 +43,8 @@ export async function GET(req: Request) {
           output_dooh_path: null,
           output_story_path: null,
           output_wa_path: null,
+          // Yang tidak centang minat: hanya agregat yang tersisa (plan bagian 14)
+          ...(wipePersonal ? { name: null, phone_wa: null } : {}),
         })
         .eq("id", id);
       if (error) throw new Error("db");

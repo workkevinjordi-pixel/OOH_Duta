@@ -3,6 +3,8 @@ import { assertTransition, type SubmissionStatus } from "@/lib/pipeline/status";
 export interface RetentionRow {
   id: string;
   status: SubmissionStatus;
+  /** Centang minat properti. Yang tidak centang juga dihapus data pribadinya (nama dan nomor WA). */
+  interested: boolean;
   aired_at: string | null;
   updated_at: string;
   photo_path: string | null;
@@ -44,7 +46,7 @@ export interface RetentionDeps {
   now: () => number;
   listCandidates: () => Promise<RetentionRow[]>;
   removeFiles: (bucket: "uploads" | "outputs", paths: string[]) => Promise<void>;
-  markDeleted: (id: string, at: string) => Promise<void>;
+  markDeleted: (id: string, at: string, opts: { wipePersonal: boolean }) => Promise<void>;
 }
 
 export interface RetentionResult {
@@ -66,7 +68,9 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionResult
       const { uploads, outputs } = mediaPaths(row);
       if (uploads.length) await deps.removeFiles("uploads", uploads);
       if (outputs.length) await deps.removeFiles("outputs", outputs);
-      await deps.markDeleted(row.id, new Date(now).toISOString());
+      await deps.markDeleted(row.id, new Date(now).toISOString(), {
+        wipePersonal: !row.interested,
+      });
       result.deleted++;
     } catch {
       result.failed.push(row.id);

@@ -7,6 +7,7 @@ const day = (n: number) => new Date(NOW - n * 86400000).toISOString();
 const row = (over: Partial<RetentionRow>): RetentionRow => ({
   id: "x",
   status: "aired",
+  interested: false,
   aired_at: day(8),
   updated_at: day(1),
   photo_path: "x/photo.jpg",
@@ -50,6 +51,7 @@ describe("runRetention", () => {
   function setup(rows: RetentionRow[], failOn?: string) {
     const removed: { bucket: string; paths: string[] }[] = [];
     const marked: string[] = [];
+    const wiped: Record<string, boolean> = {};
     const deps = {
       retentionDays: 7,
       now: () => NOW,
@@ -58,9 +60,12 @@ describe("runRetention", () => {
         if (failOn && paths.some((p) => p.startsWith(failOn))) throw new Error("storage");
         removed.push({ bucket, paths });
       },
-      markDeleted: async (id: string) => void marked.push(id),
+      markDeleted: async (id: string, _at: string, o: { wipePersonal: boolean }) => {
+        marked.push(id);
+        wiped[id] = o.wipePersonal;
+      },
     };
-    return { deps, removed, marked };
+    return { deps, removed, marked, wiped };
   }
 
   it("menghapus foto dan semua output yang kedaluwarsa, lalu menandai", async () => {
@@ -72,6 +77,15 @@ describe("runRetention", () => {
       { bucket: "uploads", paths: ["x/photo.jpg"] },
       { bucket: "outputs", paths: ["x/dooh.jpg", "x/story.jpg", "x/wa.jpg"] },
     ]);
+  });
+
+  it("data pribadi dihapus hanya untuk yang tidak centang minat", async () => {
+    const { deps, wiped } = setup([
+      row({ id: "no", interested: false }),
+      row({ id: "yes", interested: true }),
+    ]);
+    await runRetention(deps);
+    expect(wiped).toEqual({ no: true, yes: false });
   });
 
   it("gagal hapus file: tidak ditandai terhapus, item lain tetap jalan", async () => {
