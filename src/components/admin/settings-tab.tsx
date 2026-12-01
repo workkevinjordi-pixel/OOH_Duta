@@ -10,6 +10,7 @@ interface S {
   slotIntervalSec: number | null;
   ugcSlotsPerLoop: number | null;
   loopSec: number | null;
+  ugcWindowMinutes: number | null;
   ratePhonePerDay: number | null;
   rateIpPerHour: number | null;
   adPlaylist: {
@@ -74,6 +75,7 @@ export function SettingsTab() {
       | "slotIntervalSec"
       | "ugcSlotsPerLoop"
       | "loopSec"
+      | "ugcWindowMinutes"
       | "retentionDays"
       | "ratePhonePerDay"
       | "rateIpPerHour",
@@ -118,6 +120,11 @@ export function SettingsTab() {
         "Panjang loop (detik)",
         "Belum dipakai player, disimpan untuk keputusan bisnis.",
         "loopSec",
+      )}
+      {num(
+        "Foto tayang ulang selama (menit)",
+        "Foto yang sudah tayang tetap berputar di slideshow selama ini. Kosong = default 60.",
+        "ugcWindowMinutes",
       )}
       {num("Retensi foto (hari)", "Foto dihapus setelah tayang atau ditolak.", "retentionDays")}
       {num("Batas kiriman per nomor WA per hari", "Kosong = default 3.", "ratePhonePerDay")}

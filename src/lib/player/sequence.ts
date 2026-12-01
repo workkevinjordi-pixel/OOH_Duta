@@ -12,17 +12,21 @@ export interface AdItem {
 export interface UgcItem {
   id: string;
   url: string;
+  /** true = baru disetujui dan belum pernah tayang (perlu dilaporkan `aired`), false = tayang ulang */
+  fresh?: boolean;
 }
 
 export type PlayItem =
   | { kind: "ad"; key: string; url: string; seconds: number; qr?: QrSlot }
-  | { kind: "ugc"; key: string; id: string; url: string; seconds: number };
+  | { kind: "ugc"; key: string; id: string; url: string; seconds: number; fresh: boolean };
 
 /** Default dipakai hanya kalau setting belum diisi (D12: jam tayang, loop, slot belum final). */
 export const PLAYER_DEFAULTS = {
   ugcSlotsPerLoop: 3,
   ugcSlotSeconds: 10,
   adSeconds: 10,
+  /** Foto yang sudah tayang tetap diputar ulang selama sekian menit */
+  ugcWindowMinutes: 60,
 } as const;
 
 export interface PlayerConfig {
@@ -49,6 +53,7 @@ export function buildSequence(ads: AdItem[], ugc: UgcItem[], cfg: PlayerConfig):
       id: u.id,
       url: u.url,
       seconds: cfg.ugcSlotSeconds,
+      fresh: u.fresh ?? true,
     });
   }
   return out;

@@ -2,19 +2,22 @@
 
 import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { newPickState, pickNext } from "@/lib/player/pick";
+import type { QrSlot } from "@/lib/player/qr-slot";
 import { PLAYER_DEFAULTS, type PlayItem } from "@/lib/player/sequence";
 
 interface Playlist {
-  ads: { url: string; seconds: number }[];
-  ugc: { id: string; url: string }[];
+  ads: { url: string; seconds: number; qr?: QrSlot }[];
+  ugc: { id: string; url: string; fresh?: boolean }[];
   config: { ugcSlotsPerLoop: number; ugcSlotSeconds: number };
 }
 
 const RETRY_MS = 10_000;
+const IDLE_POLL_MS = 3_000;
 const RELOAD_AFTER_MS = 4 * 60 * 60 * 1000;
 const PRELOAD_TIMEOUT_MS = 5_000;
+const CROSSFADE_MS = 700;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -34,7 +37,7 @@ function preload(url: string): Promise<boolean> {
   });
 }
 
-/** Layar cadangan statis. Selalu ada di belakang, jadi layar tidak pernah kosong atau menampilkan error. */
+/** Layar cadangan statis. Hanya tampil saat tidak ada slide sama sekali, jadi layar tidak pernah kosong atau error. */
 function Fallback() {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0f3d3e] text-center text-white">
@@ -47,14 +50,67 @@ function Fallback() {
   );
 }
 
+/**
+ * Satu slide layar penuh. Gambar ditampilkan utuh (tidak dipotong), dan sisa layar di kiri-kanan atau
+ * atas-bawah diisi salinan gambar yang sama dibuat buram, jadi tidak ada pita hitam atau berwarna.
+ */
+function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leaving: boolean }) {
+  const slot = item.kind === "ad" ? item.qr : undefined;
+  return (
+    <div className={`absolute inset-0 ${leaving ? "player-fadeout" : "player-fade"}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={item.url}
+        alt=""
+        aria-hidden
+        className="absolute inset-0 size-full scale-125 object-cover blur-3xl brightness-75"
+      />
+      {slot ? (
+        // Iklan dengan slot QR: gambar dan QR berbagi kotak berukuran rasio gambar, jadi QR selalu pas di slotnya
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div
+            className="relative"
+            style={{
+              aspectRatio: `${slot.w} / ${slot.h}`,
+              width: `min(100vw, calc(100vh * ${slot.w / slot.h}))`,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={item.url} alt="" className="absolute inset-0 size-full" />
+            {qr && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={qr}
+                alt="QR untuk ikut"
+                className="absolute bg-white"
+                style={{
+                  left: `${(slot.x / slot.w) * 100}%`,
+                  top: `${(slot.y / slot.h) * 100}%`,
+                  width: `${(slot.size / slot.w) * 100}%`,
+                  height: `${(slot.size / slot.h) * 100}%`,
+                }}
+              />
+            )}
+          </div>
+        </div>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={item.url} alt="" className="absolute inset-0 size-full object-contain" />
+      )}
+    </div>
+  );
+}
+
 export function Player() {
   const params = useSearchParams();
   const token = params.get("token") ?? "";
   const code = params.get("code") ?? "cfd";
   const [current, setCurrent] = useState<PlayItem | null>(null);
+  const [previous, setPrevious] = useState<PlayItem | null>(null);
   const [qr, setQr] = useState<string | null>(null);
+  const currentRef = useRef<PlayItem | null>(null);
 
-  // QR ke short link kampanye, selalu tampil di layar kecuali iklan reguler (iklan client bisa punya QR sendiri)
+  // QR ke short link kampanye. Dipakai di slot iklan dan sebagai QR kecil di slide foto
   useEffect(() => {
     QRCode.toDataURL(`${location.origin}/r/${code}?m=qr`, {
       errorCorrectionLevel: "M",
@@ -65,10 +121,49 @@ export function Player() {
       .catch(() => {});
   }, [code]);
 
+  // Tidak ada scrollbar di layar display
+  useEffect(() => {
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = prev;
+      document.body.style.overflow = "";
+    };
+  }, []);
+
+  // Layar penuh: tekan F atau klik dua kali. Browser mewajibkan aksi pengguna untuk ini.
+  useEffect(() => {
+    const toggle = () => {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else void document.documentElement.requestFullscreen?.().catch(() => {});
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "f") toggle();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("dblclick", toggle);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("dblclick", toggle);
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const started = Date.now();
     let lastGood: Playlist | null = null;
+    const state = newPickState();
+    let fadeTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const show = (next: PlayItem | null) => {
+      const old = currentRef.current;
+      currentRef.current = next;
+      setPrevious(old);
+      setCurrent(next);
+      clearTimeout(fadeTimer);
+      fadeTimer = setTimeout(() => setPrevious(null), CROSSFADE_MS);
+    };
 
     const report = (id: string) =>
       void fetch("/api/player/aired", {
@@ -91,9 +186,6 @@ export function Player() {
       return lastGood ? { ...lastGood, ugc: [] } : null;
     };
 
-    const state = newPickState();
-    const POLL_MS = 3000;
-
     async function loop() {
       while (!cancelled) {
         try {
@@ -105,30 +197,21 @@ export function Player() {
           const item = data ? pickNext(state, data, cfg) : null;
 
           if (!item) {
-            setCurrent(null);
-            await sleep(POLL_MS);
+            show(null);
+            await sleep(IDLE_POLL_MS);
             continue;
           }
           if (!(await preload(item.url))) {
             await sleep(1000);
             continue;
           }
-          setCurrent(item);
-          if (item.kind === "ugc") report(item.id);
-
-          // Selama iklan tampil, cek foto baru tiap beberapa detik. Begitu ada yang disetujui, iklan dipotong
-          // dan foto langsung tayang berikutnya.
-          const until = Date.now() + item.seconds * 1000;
-          while (!cancelled && Date.now() < until) {
-            await sleep(Math.min(POLL_MS, until - Date.now()));
-            if (item.kind === "ad" && Date.now() < until) {
-              const latest = await fetchList();
-              if (latest?.ugc.some((u) => !state.shown.has(u.id))) break;
-            }
-          }
+          show(item);
+          // Hanya foto yang baru pertama tayang yang dilaporkan. Tayang ulang tidak mengubah status.
+          if (item.kind === "ugc" && item.fresh) report(item.id);
+          await sleep(item.seconds * 1000);
           if (Date.now() - started > RELOAD_AFTER_MS) location.reload();
         } catch {
-          setCurrent(null);
+          show(null);
           await sleep(RETRY_MS);
         }
       }
@@ -136,55 +219,16 @@ export function Player() {
     void loop();
     return () => {
       cancelled = true;
+      clearTimeout(fadeTimer);
     };
   }, [token]);
 
   return (
     <div className="fixed inset-0 cursor-none overflow-hidden bg-black">
-      <Fallback />
-      {current && current.kind === "ad" && current.qr ? (
-        // Iklan dengan slot QR: gambar dan QR berbagi kotak berukuran rasio gambar, jadi QR selalu pas di slotnya
-        <div
-          key={current.key}
-          className="player-fade absolute inset-0 flex items-center justify-center"
-        >
-          <div
-            className="relative"
-            style={{
-              aspectRatio: `${current.qr.w} / ${current.qr.h}`,
-              width: `min(100vw, calc(100vh * ${current.qr.w / current.qr.h}))`,
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={current.url} alt="" className="absolute inset-0 size-full" />
-            {qr && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={qr}
-                alt="QR untuk ikut"
-                className="absolute bg-white"
-                style={{
-                  left: `${(current.qr.x / current.qr.w) * 100}%`,
-                  top: `${(current.qr.y / current.qr.h) * 100}%`,
-                  width: `${(current.qr.size / current.qr.w) * 100}%`,
-                  height: `${(current.qr.size / current.qr.h) * 100}%`,
-                }}
-              />
-            )}
-          </div>
-        </div>
-      ) : (
-        current && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={current.key}
-            src={current.url}
-            alt=""
-            className="player-fade absolute inset-0 size-full object-contain"
-          />
-        )
-      )}
-      {qr && !(current?.kind === "ad") && (
+      {!current && !previous && <Fallback />}
+      {previous && <Slide key={`prev-${previous.key}`} item={previous} qr={qr} leaving />}
+      {current && <Slide key={current.key} item={current} qr={qr} leaving={false} />}
+      {qr && current && current.kind !== "ad" && (
         <div className="absolute bottom-[3vh] left-[2vw] w-[13vw] rounded-[1vw] bg-white p-[0.8vw] text-center shadow-2xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qr} alt="QR untuk ikut" className="w-full" />

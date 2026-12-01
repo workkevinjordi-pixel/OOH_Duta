@@ -31,14 +31,29 @@ export async function GET(req: Request) {
     .limit(slots);
   if (error) return Response.json({ error: "db" }, { status: 500 });
 
-  const ugc: { id: string; url: string }[] = [];
+  // Foto yang sudah tayang tetap ikut slideshow selama jendela waktu ini, supaya OOH terus berputar
+  const windowMin = settings.ugcWindowMinutes ?? PLAYER_DEFAULTS.ugcWindowMinutes;
+  const { data: recent } = await db
+    .from("submissions")
+    .select("id,status,output_dooh_path")
+    .eq("status", "aired")
+    .gte("aired_at", new Date(Date.now() - windowMin * 60_000).toISOString())
+    .not("output_dooh_path", "is", null)
+    .order("aired_at", { ascending: false })
+    .limit(slots);
+
+  const ugc: { id: string; url: string; fresh: boolean }[] = [];
   const toQueue: string[] = [];
-  for (const r of rows ?? []) {
+  const seen = new Set<string>();
+  for (const r of [...(rows ?? []), ...(recent ?? [])]) {
+    if (seen.has(r.id)) continue;
+    seen.add(r.id);
     const { data } = await db.storage
       .from("outputs")
       .createSignedUrl(r.output_dooh_path!, SIGNED_URL_TTL);
     if (!data?.signedUrl) continue;
-    ugc.push({ id: r.id, url: data.signedUrl });
+    const fresh = r.status !== "aired";
+    ugc.push({ id: r.id, url: data.signedUrl, fresh });
     if (r.status === "approved") toQueue.push(r.id);
   }
   if (toQueue.length) {

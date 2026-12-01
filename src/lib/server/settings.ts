@@ -9,6 +9,8 @@ export interface AppSettings {
   slotIntervalSec: number | null;
   ugcSlotsPerLoop: number | null;
   loopSec: number | null;
+  /** Berapa menit foto yang sudah tayang tetap diputar ulang di slideshow */
+  ugcWindowMinutes: number | null;
   ratePhonePerDay: number | null;
   rateIpPerHour: number | null;
   /** Iklan reguler yang diputar player di antara UGC, diisi lewat settings key `ad_playlist` */
@@ -25,6 +27,7 @@ export async function getSettings(): Promise<AppSettings> {
     slotIntervalSec: num("slot_interval_sec"),
     ugcSlotsPerLoop: num("ugc_slots_per_loop"),
     loopSec: num("loop_sec"),
+    ugcWindowMinutes: num("ugc_window_minutes"),
     ratePhonePerDay: num("rate_phone_per_day"),
     rateIpPerHour: num("rate_ip_per_hour"),
     adPlaylist: parseAds(m.get("ad_playlist")),

@@ -128,8 +128,9 @@ Alamat layar yang ditampilkan di DOOH: `https://<domain>/display?token=<PLAYER_T
 Semuanya otomatis setelah moderator approve:
 
 1. Foto yang disetujui masuk antrian tayang.
-2. Layar mengecek foto baru tiap 3 detik, dan memotong iklan yang sedang tampil supaya foto langsung tayang berikutnya.
+2. Layar mengambil daftar terbaru di setiap pergantian slide, jadi foto yang baru disetujui masuk setelah slide yang sedang tampil selesai.
 3. Setelah tayang, status berubah menjadi `aired` dan event `aired` tercatat.
-4. Setelah `ugc_slots_per_loop` foto berturut-turut, satu iklan reguler disisipkan. Tanpa iklan, foto diputar terus.
+4. Urutan slideshow: iklan (slide 1), lalu foto yang siap (slide 2 dan seterusnya, maksimal `ugc_slots_per_loop`), lalu iklan lagi. Foto tetap berputar di slideshow selama `ugc_window_minutes` (default 60 menit) setelah pertama tayang. Tanpa iklan, foto diputar bergantian terus.
+5. Layar memenuhi seluruh area. Sisa layar di sisi gambar diisi salinan gambar yang dibuat buram, tidak ada pita hitam atau berwarna. Tekan F atau klik dua kali untuk layar penuh di browser biasa (perangkat kiosk atau widget CMS biasanya sudah penuh).
 
 Tidak ada foto dan tidak ada iklan: layar cadangan statis tampil. Layar tidak pernah kosong.
