@@ -56,6 +56,8 @@ function Fallback() {
  */
 function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leaving: boolean }) {
   const slot = item.kind === "ad" ? item.qr : undefined;
+  // Rasio gambar asli, supaya QR sudut foto selalu berada di dalam gambar, bukan di atas area buram
+  const [ratio, setRatio] = useState(16 / 9);
   return (
     <div className={`absolute inset-0 ${leaving ? "player-fadeout" : "player-fade"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -94,8 +96,32 @@ function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leavi
           </div>
         </div>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={item.url} alt="" className="absolute inset-0 size-full object-contain" />
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div
+            className="relative"
+            style={{ aspectRatio: String(ratio), width: `min(100cqw, calc(100cqh * ${ratio}))` }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={item.url}
+              alt=""
+              className="absolute inset-0 size-full"
+              onLoad={(e) => {
+                const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                if (w && h) setRatio(w / h);
+              }}
+            />
+            {qr && item.kind !== "ad" && (
+              <div className="absolute bottom-[3%] left-[2%] w-[13%] rounded-[8%] bg-white p-[1%] text-center shadow-2xl">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={qr} alt="QR untuk ikut" className="w-full" />
+                <p className="mt-[2%] text-[1.1cqw] leading-tight font-bold text-[#0f3d3e]">
+                  Scan, foto, tayang di sini
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -272,15 +298,6 @@ export function Player({
           {!current && !previous && <Fallback />}
           {previous && <Slide key={`prev-${previous.key}`} item={previous} qr={qr} leaving />}
           {current && <Slide key={current.key} item={current} qr={qr} leaving={false} />}
-          {qr && current && current.kind !== "ad" && (
-            <div className="absolute bottom-[3cqh] left-[2cqw] w-[13cqw] rounded-[1cqw] bg-white p-[0.8cqw] text-center shadow-2xl">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={qr} alt="QR untuk ikut" className="w-full" />
-              <p className="mt-[0.3cqw] text-[1.1cqw] leading-tight font-bold text-[#0f3d3e]">
-                Scan, foto, tayang di sini
-              </p>
-            </div>
-          )}
         </div>
       </div>
     </div>
