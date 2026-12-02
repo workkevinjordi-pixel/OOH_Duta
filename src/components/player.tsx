@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { newPickState, pickNext } from "@/lib/player/pick";
 import type { QrSlot } from "@/lib/player/qr-slot";
 import { PLAYER_DEFAULTS, type PlayItem } from "@/lib/player/sequence";
@@ -51,13 +51,50 @@ function Fallback() {
 }
 
 /**
+ * Posisi potongan vertikal saat gambar 16:9 memenuhi layar 2:1. Di template Grand Rivera (1600x900) logo
+ * mulai y=45 dan kotak teks berakhir y=800, jadi potongan 800 px mulai y=23 menyisakan jarak yang sama.
+ */
+const FILL_Y = "23%";
+
+/**
  * Satu slide layar penuh. Gambar ditampilkan utuh (tidak dipotong), dan sisa layar di kiri-kanan atau
  * atas-bawah diisi salinan gambar yang sama dibuat buram, jadi tidak ada pita hitam atau berwarna.
  */
-function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leaving: boolean }) {
+function Slide({
+  item,
+  qr,
+  leaving,
+  fill = false,
+}: {
+  item: PlayItem;
+  qr: string | null;
+  leaving: boolean;
+  /** Penuhi layar dengan memotong gambar (layar 2:1), bukan menampilkan utuh dengan sisi buram */
+  fill?: boolean;
+}) {
   const slot = item.kind === "ad" ? item.qr : undefined;
   // Rasio gambar asli, supaya QR sudut foto selalu berada di dalam gambar, bukan di atas area buram
   const [ratio, setRatio] = useState(16 / 9);
+  const boxStyle = (r: number): CSSProperties =>
+    fill
+      ? {
+          position: "absolute",
+          aspectRatio: String(r),
+          width: `max(100cqw, calc(100cqh * ${r}))`,
+          left: "50%",
+          top: FILL_Y,
+          transform: `translate(-50%, -${FILL_Y})`,
+        }
+      : { aspectRatio: String(r), width: `min(100cqw, calc(100cqh * ${r}))` };
+  const cornerQr = qr && item.kind !== "ad" && (
+    <div className="absolute bottom-[3%] left-[2%] w-[13%] rounded-[8%] bg-white p-[1%] text-center shadow-2xl">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={qr} alt="QR untuk ikut" className="w-full" />
+      <p className="mt-[2%] text-[1.1cqw] leading-tight font-bold text-[#0f3d3e]">
+        Scan, foto, tayang di sini
+      </p>
+    </div>
+  );
   return (
     <div className={`absolute inset-0 ${leaving ? "player-fadeout" : "player-fade"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -70,13 +107,7 @@ function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leavi
       {slot ? (
         // Iklan dengan slot QR: gambar dan QR berbagi kotak berukuran rasio gambar, jadi QR selalu pas di slotnya
         <div className="absolute inset-0 flex items-center justify-center">
-          <div
-            className="relative"
-            style={{
-              aspectRatio: `${slot.w} / ${slot.h}`,
-              width: `min(100cqw, calc(100cqh * ${slot.w / slot.h}))`,
-            }}
-          >
+          <div className="relative" style={boxStyle(slot.w / slot.h)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={item.url} alt="" className="absolute inset-0 size-full" />
             {qr && (
@@ -97,10 +128,7 @@ function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leavi
         </div>
       ) : (
         <div className="absolute inset-0 flex items-center justify-center">
-          <div
-            className="relative"
-            style={{ aspectRatio: String(ratio), width: `min(100cqw, calc(100cqh * ${ratio}))` }}
-          >
+          <div className="relative" style={boxStyle(ratio)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={item.url}
@@ -111,16 +139,9 @@ function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leavi
                 if (w && h) setRatio(w / h);
               }}
             />
-            {qr && item.kind !== "ad" && (
-              <div className="absolute bottom-[3%] left-[2%] w-[13%] rounded-[8%] bg-white p-[1%] text-center shadow-2xl">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={qr} alt="QR untuk ikut" className="w-full" />
-                <p className="mt-[2%] text-[1.1cqw] leading-tight font-bold text-[#0f3d3e]">
-                  Scan, foto, tayang di sini
-                </p>
-              </div>
-            )}
+            {!fill && cornerQr}
           </div>
+          {fill && cornerQr}
         </div>
       )}
     </div>
@@ -143,16 +164,24 @@ export function Player({
 }: { screen?: [number, number]; layout?: "21" } = {}) {
   const params = useSearchParams();
   const screen = screenProp && (parseSize(params.get("screen")) ?? screenProp);
-  const area = screen && (parseSize(params.get("area")) ?? screen);
-  const [sw, sh] = screen ?? [0, 0];
-  const [scale, setScale] = useState(1);
+  const [sw, baseH] = screen ?? [0, 0];
+  const [{ scale, sh }, setFit] = useState({ scale: 1, sh: baseH });
+  const area = screen && (parseSize(params.get("area")) ?? [sw, sh]);
   useEffect(() => {
     if (!sw) return;
-    const fit = () => setScale(Math.min(innerWidth / sw, innerHeight / sh));
+    const fit = () => {
+      // Jendela yang hampir serasio (selisih sampai 5%) diisi penuh, supaya tidak ada garis hitam tipis
+      const windowH = (sw * innerHeight) / innerWidth;
+      const near = Math.abs(windowH / baseH - 1) <= 0.05;
+      setFit({
+        scale: near ? innerWidth / sw : Math.min(innerWidth / sw, innerHeight / baseH),
+        sh: near ? windowH : baseH,
+      });
+    };
     fit();
     addEventListener("resize", fit);
     return () => removeEventListener("resize", fit);
-  }, [sw, sh]);
+  }, [sw, baseH]);
   const token = params.get("token") ?? "";
   const code = params.get("code") ?? "cfd";
   const [current, setCurrent] = useState<PlayItem | null>(null);
@@ -296,8 +325,12 @@ export function Player({
           }}
         >
           {!current && !previous && <Fallback />}
-          {previous && <Slide key={`prev-${previous.key}`} item={previous} qr={qr} leaving />}
-          {current && <Slide key={current.key} item={current} qr={qr} leaving={false} />}
+          {previous && (
+            <Slide key={`prev-${previous.key}`} item={previous} qr={qr} leaving fill={!!screen} />
+          )}
+          {current && (
+            <Slide key={current.key} item={current} qr={qr} leaving={false} fill={!!screen} />
+          )}
         </div>
       </div>
     </div>
