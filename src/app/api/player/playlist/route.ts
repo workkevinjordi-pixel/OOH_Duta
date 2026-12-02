@@ -115,9 +115,9 @@ function defaultAds(
 /** Iklan 2:1 dari client (1920x960), dipakai selama iklan 2:1 di admin dan env belum diisi. */
 const BUILTIN_ADS_21: AdItem[] = [
   {
-    url: "/demo/ad-21-qr.jpg",
+    url: "/demo/ad-21-scan.jpg",
     seconds: 15,
-    qr: { x: 1113, y: 345, size: 380, w: 1920, h: 960 },
+    qr: { x: 1022, y: 340, size: 405, w: 1920, h: 960 },
   },
   { url: "/demo/ad-21-promo.jpg", seconds: 10 },
   { url: "/demo/ad-21-kamaya.jpg", seconds: 10 },
