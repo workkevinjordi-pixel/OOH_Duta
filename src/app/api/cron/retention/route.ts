@@ -21,7 +21,7 @@ export async function GET(req: Request) {
       const { data, error } = await db
         .from("submissions")
         .select(
-          "id,status,aired_at,updated_at,photo_path,output_dooh_path,output_story_path,output_wa_path",
+          "id,status,interested,aired_at,updated_at,photo_path,output_dooh_path,output_story_path,output_wa_path",
         )
         .in("status", ["aired", "rejected", "failed"])
         .is("deleted_media_at", null)

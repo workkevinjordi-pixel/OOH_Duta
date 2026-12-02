@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { sweepStuck } from "@/lib/server/sweep";
+import { extraOutputPath } from "@/lib/retention";
 import { requireAdmin } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -31,6 +32,8 @@ export async function GET() {
       createdAt: r.created_at,
       photoUrl: await sign("uploads", r.photo_path),
       resultUrl: await sign("outputs", r.output_dooh_path),
+      // null kalau versi Grand Kamaya tidak dibuat
+      extraUrl: await sign("outputs", extraOutputPath(r.id)),
     })),
   );
   const { count } = await db

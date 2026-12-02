@@ -75,7 +75,7 @@ describe("runRetention", () => {
     expect(marked).toEqual(["a"]);
     expect(removed).toEqual([
       { bucket: "uploads", paths: ["x/photo.jpg"] },
-      { bucket: "outputs", paths: ["x/dooh.jpg", "x/story.jpg", "x/wa.jpg"] },
+      { bucket: "outputs", paths: ["x/dooh.jpg", "x/story.jpg", "x/wa.jpg", "a/dooh-extra.jpg"] },
     ]);
   });
 

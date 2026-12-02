@@ -1,4 +1,11 @@
-import { type AdItem, PLAYER_DEFAULTS, parseQrSlot, tokenMatches } from "@/lib/player/sequence";
+import {
+  type AdItem,
+  type UgcItem,
+  PLAYER_DEFAULTS,
+  parseQrSlot,
+  tokenMatches,
+} from "@/lib/player/sequence";
+import { extraOutputPath } from "@/lib/retention";
 import { getSettings } from "@/lib/server/settings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -44,7 +51,8 @@ export async function GET(req: Request) {
     .order("aired_at", { ascending: false })
     .limit(slots);
 
-  const ugc: { id: string; url: string; fresh: boolean }[] = [];
+  const ugc: UgcItem[] = [];
+  let extras = 0;
   const toQueue: string[] = [];
   const seen = new Set<string>();
   for (const r of [...(rows ?? []), ...(recent ?? [])]) {
@@ -56,6 +64,21 @@ export async function GET(req: Request) {
     if (!data?.signedUrl) continue;
     const fresh = r.status !== "aired";
     ugc.push({ id: r.id, url: data.signedUrl, fresh });
+    if (is21) {
+      // Versi Grand Kamaya (2:1) tayang tepat setelah versi utama. `fresh: false` supaya tidak dilaporkan dua kali.
+      const extra = await db.storage
+        .from("outputs")
+        .createSignedUrl(extraOutputPath(r.id), SIGNED_URL_TTL);
+      if (extra.data?.signedUrl) {
+        extras++;
+        ugc.push({
+          id: `${r.id}-extra`,
+          url: extra.data.signedUrl,
+          fresh: false,
+          qrSide: "right",
+        });
+      }
+    }
     if (r.status === "approved") toQueue.push(r.id);
   }
   if (toQueue.length) {
@@ -70,7 +93,7 @@ export async function GET(req: Request) {
     {
       ads: pickAds(settings, is21),
       ugc,
-      config: { ugcSlotsPerLoop: slots, ugcSlotSeconds: slotSeconds },
+      config: { ugcSlotsPerLoop: slots + Math.min(extras, slots), ugcSlotSeconds: slotSeconds },
     },
     { headers: { "cache-control": "no-store" } },
   );
@@ -97,6 +120,7 @@ const BUILTIN_ADS_21: AdItem[] = [
     qr: { x: 1113, y: 345, size: 380, w: 1920, h: 960 },
   },
   { url: "/demo/ad-21-promo.jpg", seconds: 10 },
+  { url: "/demo/ad-21-kamaya.jpg", seconds: 10 },
 ];
 
 /** Layar 2:1 memakai iklan 2:1 sendiri: admin, lalu env, lalu iklan bawaan. */

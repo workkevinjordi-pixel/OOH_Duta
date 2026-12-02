@@ -2,6 +2,8 @@ import "server-only";
 import path from "node:path";
 import { createHumanDetector, getProvider, runSubmissionJob, type JobDeps } from "@/lib/pipeline";
 import { loadTemplate } from "@/lib/template";
+import { allowsKamaya } from "@/lib/consent";
+import { extraOutputPath } from "@/lib/retention";
 import { getSettings } from "@/lib/server/settings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -11,6 +13,17 @@ const detector = createHumanDetector();
 export function templateIdFor(gender: "male" | "female"): string {
   const override = gender === "male" ? process.env.TEMPLATE_MALE : process.env.TEMPLATE_FEMALE;
   return override || `${process.env.TEMPLATE_PREFIX ?? "dummy"}-${gender}-01`;
+}
+
+/**
+ * Template kedua (Grand Kamaya) untuk foto yang sama. Hanya untuk template model pria dan consent yang
+ * menyebut Grand Kamaya. EXTRA_TEMPLATE_MALE=off mematikannya (biaya AI per foto kembali satu kali).
+ */
+function extraTemplateFor(templateId: string, consentVersion: string): string | null {
+  const id = process.env.EXTRA_TEMPLATE_MALE || "grand-kamaya-male-01";
+  if (id === "off" || templateId !== templateIdFor("male") || !allowsKamaya(consentVersion))
+    return null;
+  return id;
 }
 
 function buildDeps(submissionId: string): JobDeps {
@@ -31,6 +44,13 @@ function buildDeps(submissionId: string): JobDeps {
         .upload(p, image.buffer, { contentType: image.contentType, upsert: true });
       if (error) throw new Error(`gagal simpan output ${kind}`);
       return p;
+    },
+    saveExtra: async (id, image) => {
+      const { error } = await db.storage.from("outputs").upload(extraOutputPath(id), image.buffer, {
+        contentType: image.contentType,
+        upsert: true,
+      });
+      if (error) throw new Error("gagal simpan output tambahan");
     },
     updateSubmission: async (id, patch) => {
       const { error } = await db.from("submissions").update(patch).eq("id", id);
@@ -71,12 +91,13 @@ export async function processSubmission(id: string): Promise<void> {
   const db = supabaseAdmin();
   const { data: row } = await db
     .from("submissions")
-    .select("id,status,template_id,photo_path")
+    .select("id,status,template_id,photo_path,consent_version")
     .eq("id", id)
     .single();
   if (!row || !row.photo_path) return;
   try {
-    await runSubmissionJob(row, buildDeps(id));
+    const extra_template_id = extraTemplateFor(row.template_id, row.consent_version);
+    await runSubmissionJob({ ...row, extra_template_id }, buildDeps(id));
   } catch (err) {
     // Jangan log foto atau nomor WA (plan bagian 14).
     console.error("processSubmission error", id, err instanceof Error ? err.message : "unknown");

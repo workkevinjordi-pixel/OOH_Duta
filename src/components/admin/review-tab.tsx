@@ -12,6 +12,7 @@ interface Item {
   createdAt: string;
   photoUrl: string | null;
   resultUrl: string | null;
+  extraUrl: string | null;
 }
 
 export function ReviewTab() {
@@ -132,6 +133,13 @@ export function ReviewTab() {
                 src={current.resultUrl}
                 alt="Hasil"
                 className="max-h-[65dvh] w-full rounded-lg object-contain"
+              />
+            )}
+            {current.extraUrl && (
+              <img
+                src={current.extraUrl}
+                alt="Hasil Grand Kamaya"
+                className="w-full rounded-lg object-contain sm:col-span-2"
               />
             )}
           </div>

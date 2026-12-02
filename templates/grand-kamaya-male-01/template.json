@@ -1,0 +1,39 @@
+{
+  "id": "grand-kamaya-male-01",
+  "property": "grand-kamaya",
+  "gender": "male",
+  "master_size": [1774, 887],
+  "head_anchor": {
+    "cx": 437,
+    "cy": 370,
+    "width": 170,
+    "rotation_deg": 0
+  },
+  "mask_feather_px": 8,
+  "outputs": {
+    "dooh": [1920, 960],
+    "story": [1080, 1920],
+    "wa": [1080, 1350]
+  },
+  "crops": {
+    "story": {
+      "x": 188,
+      "y": 0,
+      "w": 499,
+      "h": 887
+    },
+    "wa": {
+      "x": 82,
+      "y": 0,
+      "w": 710,
+      "h": 887
+    }
+  },
+  "face_target": {
+    "x": 313,
+    "y": 259,
+    "width": 266,
+    "height": 266
+  },
+  "scene_prompt": "Image 1 is an advertisement showing a man in a black shirt standing in front of a modern house. Image 2 is a photo of a real person. Replace the head of the man in image 1 with the head of the person in image 2. Keep the identity of the person in image 2 exactly: face, hairstyle, hair color, facial hair, glasses or hijab, and skin tone. Keep the head at the same size, position and angle as the original head, connected naturally to the neck and shirt collar. Match the soft neutral studio lighting on the man in image 1 so the head looks naturally photographed in that scene. Keep everything else in image 1 exactly as it is: the house, the purple and blue background, the headline text, the logo, the plants, the pose, the clothes and the composition."
+}

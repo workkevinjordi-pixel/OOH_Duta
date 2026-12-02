@@ -109,7 +109,7 @@ export function createOpenAiEditProvider(opts: OpenAiEditOptions = {}): HeadSwap
         headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
         body: JSON.stringify({
           model,
-          prompt: mode === "scene" ? SCENE_PROMPT : PROMPT,
+          prompt: mode === "scene" ? (template.scene_prompt ?? SCENE_PROMPT) : PROMPT,
           images: [
             { image_url: dataUrl(base, "image/jpeg") },
             { image_url: dataUrl(userPhoto, "image/jpeg") },

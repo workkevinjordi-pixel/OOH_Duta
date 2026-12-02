@@ -87,7 +87,9 @@ function Slide({
         }
       : { aspectRatio: String(r), width: `min(100cqw, calc(100cqh * ${r}))` };
   const cornerQr = qr && item.kind !== "ad" && (
-    <div className="absolute bottom-[3%] left-[2%] w-[13%] rounded-[8%] bg-white p-[1%] text-center shadow-2xl">
+    <div
+      className={`absolute bottom-[3%] ${item.qrSide === "right" ? "right-[2%]" : "left-[2%]"} w-[13%] rounded-[8%] bg-white p-[1%] text-center shadow-2xl`}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={qr} alt="QR untuk ikut" className="w-full" />
       <p className="mt-[2%] text-[1.1cqw] leading-tight font-bold text-[#0f3d3e]">

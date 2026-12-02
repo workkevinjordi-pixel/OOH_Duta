@@ -32,12 +32,19 @@ export function isExpired(row: RetentionRow, now: number, retentionDays: number)
   return anchor !== null && now - anchor >= retentionDays * DAY_MS;
 }
 
+/** Hasil template tambahan (Grand Kamaya). Path tetap, jadi bisa dihapus tanpa kolom database. */
+export const extraOutputPath = (id: string) => `${id}/dooh-extra.jpg`;
+
 export function mediaPaths(row: RetentionRow): { uploads: string[]; outputs: string[] } {
   return {
     uploads: row.photo_path ? [row.photo_path] : [],
-    outputs: [row.output_dooh_path, row.output_story_path, row.output_wa_path].filter(
-      (p): p is string => !!p,
-    ),
+    // File tambahan bisa saja tidak ada. Storage mengabaikan path yang tidak ditemukan.
+    outputs: [
+      row.output_dooh_path,
+      row.output_story_path,
+      row.output_wa_path,
+      row.output_dooh_path && extraOutputPath(row.id),
+    ].filter((p): p is string => !!p),
   };
 }
 

@@ -99,6 +99,27 @@ describe("runSubmissionJob", () => {
     expect(events).toEqual(["generate_success"]);
   });
 
+  it("template tambahan: disimpan kalau sukses, gagal tidak menggagalkan hasil utama", async () => {
+    const saved: string[] = [];
+    const saveExtra = async (id: string) => void saved.push(id);
+    const ok = makeDeps({ saveExtra });
+    expect((await runSubmissionJob({ ...job, extra_template_id: "extra" }, ok.deps)).ok).toBe(true);
+    expect(saved).toEqual(["s1"]);
+    expect(ok.events).toEqual(["generate_extra_success", "generate_success"]);
+
+    const bad = makeDeps({ saveExtra });
+    const load = bad.deps.loadTemplate;
+    bad.deps.loadTemplate = async (id) => {
+      if (id === "extra") throw new Error("rusak");
+      return load(id);
+    };
+    expect((await runSubmissionJob({ ...job, extra_template_id: "extra" }, bad.deps)).ok).toBe(
+      true,
+    );
+    expect(saved).toEqual(["s1"]);
+    expect(bad.events).toEqual(["generate_extra_fail", "generate_success"]);
+  });
+
   it("retry sekali saat provider error, lalu sukses", async () => {
     const { deps } = makeDeps({ provider: createMockProvider({ fail: (a) => a === 1 }) });
     expect((await runSubmissionJob(job, deps)).ok).toBe(true);

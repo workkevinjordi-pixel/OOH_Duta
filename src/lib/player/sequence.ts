@@ -14,11 +14,21 @@ export interface UgcItem {
   url: string;
   /** true = baru disetujui dan belum pernah tayang (perlu dilaporkan `aired`), false = tayang ulang */
   fresh?: boolean;
+  /** Sudut QR di slide foto, default kiri bawah */
+  qrSide?: "left" | "right";
 }
 
 export type PlayItem =
   | { kind: "ad"; key: string; url: string; seconds: number; qr?: QrSlot }
-  | { kind: "ugc"; key: string; id: string; url: string; seconds: number; fresh: boolean };
+  | {
+      kind: "ugc";
+      key: string;
+      id: string;
+      url: string;
+      seconds: number;
+      fresh: boolean;
+      qrSide?: "left" | "right";
+    };
 
 /** Default dipakai hanya kalau setting belum diisi (D12: jam tayang, loop, slot belum final). */
 export const PLAYER_DEFAULTS = {

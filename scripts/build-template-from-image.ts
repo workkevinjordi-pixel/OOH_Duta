@@ -126,12 +126,12 @@ async function main() {
   };
   const config = {
     id,
-    property: "grand-rivera",
+    property: arg("property", "grand-rivera"),
     gender,
     master_size: [W, H],
     head_anchor: { cx, cy: anchorCy, width: anchorWidth, rotation_deg: 0 },
     mask_feather_px: Number(arg("feather", "8")),
-    outputs: { dooh: [1920, 1080], story: [1080, 1920], wa: [1080, 1350] },
+    outputs: { dooh: [1920, Math.round((1920 * H) / W)], story: [1080, 1920], wa: [1080, 1350] },
     crops: { story: crop(9, 16), wa: crop(4, 5) },
   };
   // Bahan mode gambar utuh: gambar asli lengkap, mask scene yang lebih lebar, dan posisi wajah model

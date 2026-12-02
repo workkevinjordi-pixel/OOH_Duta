@@ -35,6 +35,8 @@ export const templateSchema = z
       .optional(),
     /** Feather untuk head-mask-scene.png (mode gambar utuh). */
     scene_feather_px: z.number().int().min(0).max(64).default(24),
+    /** Prompt khusus untuk provider gambar utuh. Kosong = prompt bawaan (Grand Rivera). */
+    scene_prompt: z.string().min(1).optional(),
     outputs: z.object({ dooh: size, story: size, wa: size }),
     crops: z.object({ story: crop, wa: crop }),
   })

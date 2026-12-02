@@ -53,6 +53,7 @@ export function pickNext(
       url: u.url,
       seconds: cfg.ugcSlotSeconds,
       fresh: u.fresh ?? true,
+      ...(u.qrSide ? { qrSide: u.qrSide } : {}),
     };
   }
   if (hasAds) {
