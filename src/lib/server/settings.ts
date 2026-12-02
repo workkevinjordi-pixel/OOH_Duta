@@ -17,6 +17,8 @@ export interface AppSettings {
   rateIpPerHour: number | null;
   /** Iklan reguler yang diputar player di antara UGC, diisi lewat settings key `ad_playlist` */
   adPlaylist: AdItem[];
+  /** Iklan untuk layar 2:1 (/display-21), key `ad_playlist_21`. Kosong = pakai iklan 16:9. */
+  adPlaylist21: AdItem[];
 }
 
 export async function getSettings(): Promise<AppSettings> {
@@ -36,6 +38,7 @@ export async function getSettings(): Promise<AppSettings> {
     ratePhonePerDay: num("rate_phone_per_day"),
     rateIpPerHour: num("rate_ip_per_hour"),
     adPlaylist: parseAds(m.get("ad_playlist")),
+    adPlaylist21: parseAds(m.get("ad_playlist_21")),
   };
 }
 

@@ -7,7 +7,7 @@ export const metadata = { title: "Display 2:1", robots: { index: false } };
 export default function Display21Page() {
   return (
     <Suspense>
-      <Player ratio={2} />
+      <Player ratio={2} layout="21" />
     </Suspense>
   );
 }

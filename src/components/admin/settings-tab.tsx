@@ -14,53 +14,58 @@ interface S {
   ugcWindowMinutes: number | null;
   ratePhonePerDay: number | null;
   rateIpPerHour: number | null;
-  adPlaylist: {
-    url: string;
-    seconds: number;
-    qr?: { x: number; y: number; size: number; w: number; h: number };
-  }[];
+  adPlaylist: AdRow[];
+  adPlaylist21: AdRow[];
 }
+
+interface AdRow {
+  url: string;
+  seconds: number;
+  qr?: { x: number; y: number; size: number; w: number; h: number };
+}
+
+const adsToText = (list: AdRow[]) =>
+  list
+    .map(
+      (a) =>
+        `${a.url} | ${a.seconds}${a.qr ? ` | ${a.qr.x},${a.qr.y},${a.qr.size},${a.qr.w},${a.qr.h}` : ""}`,
+    )
+    .join("\n");
+
+const textToAds = (text: string): AdRow[] =>
+  text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const [url, sec, qrText] = l.split("|").map((x) => x.trim());
+      const qr = parseQrSlot(qrText);
+      return { url, seconds: Number(sec) || 10, ...(qr ? { qr } : {}) };
+    });
 
 const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v));
 
 export function SettingsTab() {
   const [s, setS] = useState<S | null>(null);
   const [ads, setAds] = useState("");
+  const [ads21, setAds21] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
     api<S>("/api/admin/settings").then((r) => {
       setS(r);
-      setAds(
-        r.adPlaylist
-          .map(
-            (a) =>
-              `${a.url} | ${a.seconds}${a.qr ? ` | ${a.qr.x},${a.qr.y},${a.qr.size},${a.qr.w},${a.qr.h}` : ""}`,
-          )
-          .join("\n"),
-      );
+      setAds(adsToText(r.adPlaylist));
+      setAds21(adsToText(r.adPlaylist21 ?? []));
     });
   }, []);
   if (!s) return <p>Memuat...</p>;
 
   const save = async () => {
     setMsg(null);
-    const adPlaylist = ads
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .map((l) => {
-        const [url, sec, qrText] = l.split("|").map((x) => x.trim());
-        return {
-          url,
-          seconds: Number(sec) || 10,
-          ...(parseQrSlot(qrText) ? { qr: parseQrSlot(qrText) } : {}),
-        };
-      });
     try {
       await api("/api/admin/settings", {
         method: "PUT",
-        body: JSON.stringify({ ...s, adPlaylist }),
+        body: JSON.stringify({ ...s, adPlaylist: textToAds(ads), adPlaylist21: textToAds(ads21) }),
       });
       setMsg("Tersimpan.");
     } catch (e) {
@@ -135,7 +140,7 @@ export function SettingsTab() {
         "rateIpPerHour",
       )}
       <label className="block">
-        <span className="text-sm font-semibold">Iklan reguler di player</span>
+        <span className="text-sm font-semibold">Iklan reguler di layar 16:9 (/display)</span>
         <textarea
           className={`${input} h-28 font-mono text-xs`}
           value={ads}
@@ -145,6 +150,18 @@ export function SettingsTab() {
         <span className="text-xs text-black/60">
           Satu per baris: URL gambar | detik | slot QR opsional (x,y,ukuran,lebar,tinggi gambar).
           Kosong = hanya UGC dan layar cadangan.
+        </span>
+      </label>
+      <label className="block">
+        <span className="text-sm font-semibold">Iklan reguler di layar 2:1 (/display-21)</span>
+        <textarea
+          className={`${input} h-28 font-mono text-xs`}
+          value={ads21}
+          onChange={(e) => setAds21(e.target.value)}
+          placeholder="/demo/ad-21.jpg | 15 | x,y,ukuran,lebar,tinggi"
+        />
+        <span className="text-xs text-black/60">
+          Format sama. Kosong = layar 2:1 memakai iklan 16:9 di atas.
         </span>
       </label>
       <div className="flex items-center gap-3">

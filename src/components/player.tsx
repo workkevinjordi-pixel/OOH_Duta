@@ -102,7 +102,7 @@ function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leavi
 }
 
 /** `ratio` = lebar/tinggi layar fisik (mis. 2 untuk 2:1). Kosong = isi seluruh jendela. */
-export function Player({ ratio }: { ratio?: number } = {}) {
+export function Player({ ratio, layout }: { ratio?: number; layout?: "21" } = {}) {
   const params = useSearchParams();
   const token = params.get("token") ?? "";
   const code = params.get("code") ?? "cfd";
@@ -176,9 +176,12 @@ export function Player({ ratio }: { ratio?: number } = {}) {
 
     const fetchList = async (): Promise<Playlist | null> => {
       try {
-        const res = await fetch(`/api/player/playlist?token=${encodeURIComponent(token)}`, {
-          cache: "no-store",
-        });
+        const res = await fetch(
+          `/api/player/playlist?token=${encodeURIComponent(token)}${layout ? `&layout=${layout}` : ""}`,
+          {
+            cache: "no-store",
+          },
+        );
         if (res.ok) return (lastGood = (await res.json()) as Playlist);
       } catch {
         // jaringan putus: pakai iklan terakhir yang berhasil diambil
@@ -222,7 +225,7 @@ export function Player({ ratio }: { ratio?: number } = {}) {
       cancelled = true;
       clearTimeout(fadeTimer);
     };
-  }, [token]);
+  }, [token, layout]);
 
   return (
     <div className="fixed inset-0 flex cursor-none items-center justify-center overflow-hidden bg-black">

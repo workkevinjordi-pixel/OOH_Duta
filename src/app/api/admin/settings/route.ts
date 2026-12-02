@@ -9,6 +9,24 @@ export async function GET() {
   return Response.json(await getSettings(), { headers: { "cache-control": "no-store" } });
 }
 
+const adList = z
+  .array(
+    z.object({
+      url: z.string().min(1).max(1000),
+      seconds: z.number().int().min(1).max(600),
+      qr: z
+        .object({
+          x: z.number().positive(),
+          y: z.number().positive(),
+          size: z.number().positive(),
+          w: z.number().positive(),
+          h: z.number().positive(),
+        })
+        .optional(),
+    }),
+  )
+  .max(50);
+
 const schema = z.object({
   submissionsOpen: z.boolean(),
   autoApprove: z.boolean(),
@@ -19,23 +37,8 @@ const schema = z.object({
   ugcWindowMinutes: z.number().int().min(1).max(1440).nullable(),
   ratePhonePerDay: z.number().int().min(1).max(1000).nullable(),
   rateIpPerHour: z.number().int().min(1).max(10000).nullable(),
-  adPlaylist: z
-    .array(
-      z.object({
-        url: z.string().min(1).max(1000),
-        seconds: z.number().int().min(1).max(600),
-        qr: z
-          .object({
-            x: z.number().positive(),
-            y: z.number().positive(),
-            size: z.number().positive(),
-            w: z.number().positive(),
-            h: z.number().positive(),
-          })
-          .optional(),
-      }),
-    )
-    .max(50),
+  adPlaylist: adList,
+  adPlaylist21: adList.optional(),
 });
 
 export async function PUT(req: Request) {
@@ -58,6 +61,7 @@ export async function PUT(req: Request) {
     ["rate_phone_per_day", s.ratePhonePerDay],
     ["rate_ip_per_hour", s.rateIpPerHour],
     ["ad_playlist", s.adPlaylist],
+    ["ad_playlist_21", s.adPlaylist21 ?? []],
   ];
   for (const [key, value] of entries) {
     // null berarti belum ditentukan: hapus barisnya supaya estimasi tayang tersembunyi

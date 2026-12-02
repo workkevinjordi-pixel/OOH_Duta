@@ -137,6 +137,8 @@ Tidak ada foto dan tidak ada iklan: layar cadangan statis tampil. Layar tidak pe
 
 ## Auto approve (uji coba)
 
+Ada dua jenis layar. `/display` untuk 16:9 dan `/display-21` untuk 2:1 (kanvas dikunci 2:1, pita hitam kalau jendelanya beda). Iklan tiap layar diatur terpisah di admin, tab Pengaturan: "Iklan reguler di layar 16:9" dan "Iklan reguler di layar 2:1". Kalau iklan 2:1 kosong, `/display-21` memakai iklan 16:9. Default lewat env: `DEFAULT_AD_URL`/`DEFAULT_AD_QR` (16:9) dan `DEFAULT_AD_URL_21`/`DEFAULT_AD_QR_21` (2:1). Foto pengunjung masih satu versi (16:9) untuk kedua layar.
+
 Selama `AUTO_APPROVE=true` (atau saklar Auto approve di admin menyala), foto yang selesai diproses langsung disetujui, masuk antrian tayang, dan muncul di `/display` tanpa review moderator. Persetujuannya tercatat sebagai `system:auto-approve` di `moderation_log`.
 
 **Sebelum go-public:** matikan saklar di admin (tab Pengaturan) dan ubah `AUTO_APPROVE` di Vercel menjadi `false`, supaya moderator memeriksa foto sebelum tayang.

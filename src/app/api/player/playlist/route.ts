@@ -9,7 +9,9 @@ const SIGNED_URL_TTL = 600;
  * Item UGC yang diambil berpindah dari approved ke queued (sekali, idempoten).
  */
 export async function GET(req: Request) {
-  const token = new URL(req.url).searchParams.get("token");
+  const params = new URL(req.url).searchParams;
+  const token = params.get("token");
+  const is21 = params.get("layout") === "21";
   if (!tokenMatches(token, process.env.PLAYER_TOKEN)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
@@ -66,7 +68,7 @@ export async function GET(req: Request) {
 
   return Response.json(
     {
-      ads: settings.adPlaylist.length ? settings.adPlaylist : defaultAds(),
+      ads: pickAds(settings, is21),
       ugc,
       config: { ugcSlotsPerLoop: slots, ugcSlotSeconds: slotSeconds },
     },
@@ -78,9 +80,21 @@ export async function GET(req: Request) {
  * Iklan default kalau `ad_playlist` di admin masih kosong, diisi lewat env DEFAULT_AD_URL
  * (mis. /demo/attract.png untuk uji coba). Kosong = hanya UGC dan layar cadangan.
  */
-function defaultAds(): { url: string; seconds: number; qr?: ReturnType<typeof parseQrSlot> }[] {
-  const url = process.env.DEFAULT_AD_URL;
+function defaultAds(
+  suffix = "",
+): { url: string; seconds: number; qr?: ReturnType<typeof parseQrSlot> }[] {
+  const url = process.env[`DEFAULT_AD_URL${suffix}`];
   if (!url) return [];
-  const qr = parseQrSlot(process.env.DEFAULT_AD_QR);
+  const qr = parseQrSlot(process.env[`DEFAULT_AD_QR${suffix}`]);
   return [{ url, seconds: 15, ...(qr ? { qr } : {}) }];
+}
+
+/** Layar 2:1 memakai iklan 2:1 sendiri; kalau belum diisi jatuh ke iklan 16:9 supaya layar tidak kosong. */
+function pickAds(settings: Awaited<ReturnType<typeof getSettings>>, is21: boolean) {
+  if (is21) {
+    if (settings.adPlaylist21.length) return settings.adPlaylist21;
+    const env21 = defaultAds("_21");
+    if (env21.length) return env21;
+  }
+  return settings.adPlaylist.length ? settings.adPlaylist : defaultAds();
 }
