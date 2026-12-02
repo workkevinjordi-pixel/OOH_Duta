@@ -127,23 +127,23 @@ function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leavi
   );
 }
 
+const parseSize = (v: string | null): [number, number] | undefined => {
+  const m = /^(\d{3,5})x(\d{3,5})$/.exec(v ?? "");
+  return m ? [Number(m[1]), Number(m[2])] : undefined;
+};
+
 /**
- * Layar 2:1: `screen` = resolusi seluruh layar fisik, `area` = area gambar utama (px) di tengahnya.
- * Sisa layar hitam. Seluruh layar diskalakan agar muat di jendela, jadi di layar aslinya tampil 1:1.
- * Resolusi layar bisa diganti lewat `?screen=1920x960`. Tanpa `area`, gambar mengisi seluruh jendela.
+ * `screen` = resolusi layar fisik (px). Kanvas dibuat seukuran itu lalu diskalakan agar muat di jendela.
+ * Gambar memenuhi seluruh kanvas. `?screen=WxH` mengganti resolusi, `?area=WxH` mengecilkan gambar utama
+ * ke tengah kanvas dengan sisa hitam. Tanpa `screen`, gambar mengisi seluruh jendela.
  */
 export function Player({
   screen: screenProp,
-  area,
   layout,
-}: { screen?: [number, number]; area?: [number, number]; layout?: "21" } = {}) {
+}: { screen?: [number, number]; layout?: "21" } = {}) {
   const params = useSearchParams();
-  const m = /^(\d{3,5})x(\d{3,5})$/.exec(params.get("screen") ?? "");
-  const screen: [number, number] | undefined = area
-    ? m
-      ? [Number(m[1]), Number(m[2])]
-      : (screenProp ?? area)
-    : undefined;
+  const screen = screenProp && (parseSize(params.get("screen")) ?? screenProp);
+  const area = screen && (parseSize(params.get("area")) ?? screen);
   const [sw, sh] = screen ?? [0, 0];
   const [scale, setScale] = useState(1);
   useEffect(() => {

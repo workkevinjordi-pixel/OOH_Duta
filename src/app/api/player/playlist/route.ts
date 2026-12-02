@@ -1,4 +1,4 @@
-import { PLAYER_DEFAULTS, parseQrSlot, tokenMatches } from "@/lib/player/sequence";
+import { type AdItem, PLAYER_DEFAULTS, parseQrSlot, tokenMatches } from "@/lib/player/sequence";
 import { getSettings } from "@/lib/server/settings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -89,12 +89,22 @@ function defaultAds(
   return [{ url, seconds: 15, ...(qr ? { qr } : {}) }];
 }
 
-/** Layar 2:1 memakai iklan 2:1 sendiri; kalau belum diisi jatuh ke iklan 16:9 supaya layar tidak kosong. */
+/** Iklan 2:1 dari client (1920x960), dipakai selama iklan 2:1 di admin dan env belum diisi. */
+const BUILTIN_ADS_21: AdItem[] = [
+  {
+    url: "/demo/ad-21-qr.jpg",
+    seconds: 15,
+    qr: { x: 1113, y: 345, size: 380, w: 1920, h: 960 },
+  },
+  { url: "/demo/ad-21-promo.jpg", seconds: 10 },
+];
+
+/** Layar 2:1 memakai iklan 2:1 sendiri: admin, lalu env, lalu iklan bawaan. */
 function pickAds(settings: Awaited<ReturnType<typeof getSettings>>, is21: boolean) {
   if (is21) {
     if (settings.adPlaylist21.length) return settings.adPlaylist21;
     const env21 = defaultAds("_21");
-    if (env21.length) return env21;
+    return env21.length ? env21 : BUILTIN_ADS_21;
   }
   return settings.adPlaylist.length ? settings.adPlaylist : defaultAds();
 }

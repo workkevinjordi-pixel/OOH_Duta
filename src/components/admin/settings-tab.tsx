@@ -161,7 +161,7 @@ export function SettingsTab() {
           placeholder="/demo/ad-21.jpg | 15 | x,y,ukuran,lebar,tinggi"
         />
         <span className="text-xs text-black/60">
-          Format sama. Kosong = layar 2:1 memakai iklan 16:9 di atas.
+          Format sama. Kosong = memakai dua iklan 2:1 bawaan dari client.
         </span>
       </label>
       <div className="flex items-center gap-3">
