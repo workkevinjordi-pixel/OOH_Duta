@@ -101,8 +101,19 @@ function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leavi
   );
 }
 
-/** `ratio` = lebar/tinggi layar fisik (mis. 2 untuk 2:1). Kosong = isi seluruh jendela. */
-export function Player({ ratio, layout }: { ratio?: number; layout?: "21" } = {}) {
+/**
+ * `stage` = resolusi layar fisik dalam piksel (mis. [768, 384]). Kanvas dibuat persis seukuran itu lalu
+ * diskalakan agar muat di jendela, jadi di layar aslinya tampil 1:1. Kosong = isi seluruh jendela.
+ */
+export function Player({ stage, layout }: { stage?: [number, number]; layout?: "21" } = {}) {
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    if (!stage) return;
+    const fit = () => setScale(Math.min(innerWidth / stage[0], innerHeight / stage[1]));
+    fit();
+    addEventListener("resize", fit);
+    return () => removeEventListener("resize", fit);
+  }, [stage]);
   const params = useSearchParams();
   const token = params.get("token") ?? "";
   const code = params.get("code") ?? "cfd";
@@ -233,8 +244,13 @@ export function Player({ ratio, layout }: { ratio?: number; layout?: "21" } = {}
         className="relative overflow-hidden bg-black"
         style={{
           containerType: "size",
-          ...(ratio
-            ? { aspectRatio: String(ratio), width: `min(100vw, calc(100vh * ${ratio}))` }
+          ...(stage
+            ? {
+                width: stage[0],
+                height: stage[1],
+                flexShrink: 0,
+                transform: `scale(${scale})`,
+              }
             : { width: "100%", height: "100%" }),
         }}
       >
