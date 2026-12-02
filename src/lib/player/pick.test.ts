@@ -30,6 +30,22 @@ describe("pickNext", () => {
     ]);
   });
 
+  it("iklan chain langsung disambung iklan berikutnya, jadi iklan QR ada di setiap putaran", () => {
+    const qr = { url: "qr", seconds: 15 };
+    const ads = [
+      qr,
+      { url: "promo", seconds: 10, chain: true },
+      qr,
+      { url: "kamaya", seconds: 10, chain: true },
+    ];
+    const s = newPickState();
+    const urls = Array.from(
+      { length: 9 },
+      () => pickNext(s, { ads, ugc: [u("1"), u("2")] }, cfg)!.url,
+    );
+    expect(urls).toEqual(["qr", "1.jpg", "2.jpg", "promo", "qr", "1.jpg", "2.jpg", "kamaya", "qr"]);
+  });
+
   it("iklan berputar bergiliran", () => {
     const ads = [
       { url: "a", seconds: 5 },

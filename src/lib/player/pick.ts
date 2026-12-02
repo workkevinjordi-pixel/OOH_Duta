@@ -6,7 +6,7 @@ export interface PickState {
   ugcStreak: number;
   /** Foto yang sudah tayang di putaran ini (direset tiap iklan) */
   loopShown: Set<string>;
-  /** Slide pertama setelah layar dibuka adalah iklan, kalau ada */
+  /** Slide berikutnya wajib iklan: saat layar baru dibuka, atau setelah iklan dengan `chain` */
   startWithAd: boolean;
 }
 
@@ -61,7 +61,7 @@ export function pickNext(
     state.adIndex += 1;
     state.ugcStreak = 0;
     state.loopShown.clear();
-    state.startWithAd = false;
+    state.startWithAd = a.chain === true;
     return { kind: "ad", key: `ad-${a.url}`, url: a.url, seconds: a.seconds, qr: a.qr };
   }
   return null;

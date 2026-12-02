@@ -7,6 +7,8 @@ export interface AdItem {
   url: string;
   seconds: number;
   qr?: QrSlot;
+  /** true = iklan berikutnya tayang langsung sesudah ini, tanpa diselingi foto */
+  chain?: boolean;
 }
 
 export interface UgcItem {
