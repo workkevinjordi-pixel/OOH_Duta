@@ -137,7 +137,7 @@ Tidak ada foto dan tidak ada iklan: layar cadangan statis tampil. Layar tidak pe
 
 ## Auto approve (uji coba)
 
-Ada dua jenis layar. `/display` untuk 16:9 dan `/display-21` untuk 2:1 (kanvas persis 768x384 piksel, diskalakan muat di jendela, pita hitam kalau rasionya beda). Iklan tiap layar diatur terpisah di admin, tab Pengaturan: "Iklan reguler di layar 16:9" dan "Iklan reguler di layar 2:1". Kalau iklan 2:1 kosong, `/display-21` memakai iklan 16:9. Default lewat env: `DEFAULT_AD_URL`/`DEFAULT_AD_QR` (16:9) dan `DEFAULT_AD_URL_21`/`DEFAULT_AD_QR_21` (2:1). Foto pengunjung masih satu versi (16:9) untuk kedua layar.
+Ada dua jenis layar. `/display` untuk 16:9 dan `/display-21` untuk 2:1 (area gambar utama 768x384 piksel di tengah layar 2:1, sisanya hitam; resolusi layar default 1536x768, ganti lewat `&screen=WxH`). Iklan tiap layar diatur terpisah di admin, tab Pengaturan: "Iklan reguler di layar 16:9" dan "Iklan reguler di layar 2:1". Kalau iklan 2:1 kosong, `/display-21` memakai iklan 16:9. Default lewat env: `DEFAULT_AD_URL`/`DEFAULT_AD_QR` (16:9) dan `DEFAULT_AD_URL_21`/`DEFAULT_AD_QR_21` (2:1). Foto pengunjung masih satu versi (16:9) untuk kedua layar.
 
 Selama `AUTO_APPROVE=true` (atau saklar Auto approve di admin menyala), foto yang selesai diproses langsung disetujui, masuk antrian tayang, dan muncul di `/display` tanpa review moderator. Persetujuannya tercatat sebagai `system:auto-approve` di `moderation_log`.
 
