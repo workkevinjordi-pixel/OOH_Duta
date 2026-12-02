@@ -41,11 +41,11 @@ function preload(url: string): Promise<boolean> {
 function Fallback() {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0f3d3e] text-center text-white">
-      <p className="text-[4vw] font-semibold tracking-widest opacity-70">GRAND RIVERA</p>
-      <p className="mt-[1.5vw] px-[6vw] text-[6vw] leading-tight font-bold">
+      <p className="text-[4cqw] font-semibold tracking-widest opacity-70">GRAND RIVERA</p>
+      <p className="mt-[1.5cqw] px-[6cqw] text-[6cqw] leading-tight font-bold">
         Liat dirimu di depan rumah impian
       </p>
-      <p className="mt-[2vw] text-[2.4vw] opacity-80">Scan QR di sekitar sini untuk ikut</p>
+      <p className="mt-[2cqw] text-[2.4cqw] opacity-80">Scan QR di sekitar sini untuk ikut</p>
     </div>
   );
 }
@@ -72,7 +72,7 @@ function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leavi
             className="relative"
             style={{
               aspectRatio: `${slot.w} / ${slot.h}`,
-              width: `min(100vw, calc(100vh * ${slot.w / slot.h}))`,
+              width: `min(100cqw, calc(100cqh * ${slot.w / slot.h}))`,
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -101,7 +101,8 @@ function Slide({ item, qr, leaving }: { item: PlayItem; qr: string | null; leavi
   );
 }
 
-export function Player() {
+/** `ratio` = lebar/tinggi layar fisik (mis. 2 untuk 2:1). Kosong = isi seluruh jendela. */
+export function Player({ ratio }: { ratio?: number } = {}) {
   const params = useSearchParams();
   const token = params.get("token") ?? "";
   const code = params.get("code") ?? "cfd";
@@ -224,19 +225,29 @@ export function Player() {
   }, [token]);
 
   return (
-    <div className="fixed inset-0 cursor-none overflow-hidden bg-black">
-      {!current && !previous && <Fallback />}
-      {previous && <Slide key={`prev-${previous.key}`} item={previous} qr={qr} leaving />}
-      {current && <Slide key={current.key} item={current} qr={qr} leaving={false} />}
-      {qr && current && current.kind !== "ad" && (
-        <div className="absolute bottom-[3vh] left-[2vw] w-[13vw] rounded-[1vw] bg-white p-[0.8vw] text-center shadow-2xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qr} alt="QR untuk ikut" className="w-full" />
-          <p className="mt-[0.3vw] text-[1.1vw] leading-tight font-bold text-[#0f3d3e]">
-            Scan, foto, tayang di sini
-          </p>
-        </div>
-      )}
+    <div className="fixed inset-0 flex cursor-none items-center justify-center overflow-hidden bg-black">
+      <div
+        className="relative overflow-hidden bg-black"
+        style={{
+          containerType: "size",
+          ...(ratio
+            ? { aspectRatio: String(ratio), width: `min(100vw, calc(100vh * ${ratio}))` }
+            : { width: "100%", height: "100%" }),
+        }}
+      >
+        {!current && !previous && <Fallback />}
+        {previous && <Slide key={`prev-${previous.key}`} item={previous} qr={qr} leaving />}
+        {current && <Slide key={current.key} item={current} qr={qr} leaving={false} />}
+        {qr && current && current.kind !== "ad" && (
+          <div className="absolute bottom-[3cqh] left-[2cqw] w-[13cqw] rounded-[1cqw] bg-white p-[0.8cqw] text-center shadow-2xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qr} alt="QR untuk ikut" className="w-full" />
+            <p className="mt-[0.3cqw] text-[1.1cqw] leading-tight font-bold text-[#0f3d3e]">
+              Scan, foto, tayang di sini
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
